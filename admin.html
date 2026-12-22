@@ -8,6 +8,7 @@
   <link rel="manifest" href="./admin-manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>SV ADMIN</title>
+  <script src="./supabase-config.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0b0b0d;--panel:#151519;--panel2:#1d1d22;--gold:#d4af37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--red:#a83c42;--green:#14804a}
     *{box-sizing:border-box}
@@ -113,8 +114,8 @@
     "use strict";
     (() => {
       const OWNER = "jeshonqulov555@gmail.com";
-      const SUPABASE_URL = "https://supabase.co";
-      const SUPABASE_ANON_KEY = "sb_publishable_EWZjd8_RVRTPxAU1hUUOLw_QgEsQWQ5";
+      const SUPABASE_URL = window.SURXON_SUPABASE.url;
+      const SUPABASE_ANON_KEY = window.SURXON_SUPABASE.anonKey;
       const status = document.querySelector("#status");
       const loginPanel = document.querySelector("#login-panel");
       const dashboard = document.querySelector("#dashboard");
