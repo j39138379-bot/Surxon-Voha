@@ -146,7 +146,6 @@
           <h2>Ilovadan foydalanish qo'llanmasi</h2>
           <p class="muted">Rasmiy qo'llanma videosi manbasi hozircha ulanmagan. Haqiqiy e'lonlar mavjud bo'lganda shu yerda ko'rinadi.</p>
           <div class="socials">
-            <a class="button telegram" href="https://t.me" data-app-link="tg://resolve?domain=surxon_voha_app" target="_blank" rel="noopener noreferrer">Telegram kanal</a>
             <a class="button instagram" href="https://instagram.com" data-app-link="instagram://user?username=surxon_voha_uz" target="_blank" rel="noopener noreferrer">Instagram</a>
           </div>
           <button class="button gold" type="button" id="first-post" style="width:100%;margin-top:12px">Birinchi haqiqiy video yoki do'konni joylash · 1 oy bepul</button>
@@ -366,8 +365,7 @@
       <form id="auth-form" class="stack">
         <input type="hidden" id="auth-provider" value="gmail">
         <div id="telegram-auth" class="stack" hidden>
-          <a class="button telegram" href="https://t.me/surxon_voha_app" target="_blank" rel="noopener noreferrer">1. @surxon_voha_app kanaliga obuna bo‘ling</a>
-          <a class="button telegram" href="https://t.me/SurxonVoha_rasmiy_bot?start=login" target="_blank" rel="noopener noreferrer">2. @SurxonVoha_rasmiy_bot dan 5 xonali kod oling</a>
+          <p class="hint">Bot kanal obunasini tekshiradi; 5 xonali kod botdan keladi.</p>
         </div>
         <div class="field"><label for="auth-name">Ism</label><input id="auth-name" autocomplete="name" required></div>
         <div class="field"><label for="auth-district">Tuman</label><select id="auth-district" required></select></div>
@@ -854,9 +852,17 @@
         socialFallbackTimer = 0;
       };
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) clearSocialFallback();
+        if (document.hidden) {
+          clearSocialFallback();
+          clearTimeout(telegramFallbackTimer);
+          telegramFallbackTimer = 0;
+        }
       });
-      window.addEventListener("pagehide", clearSocialFallback);
+      window.addEventListener("pagehide", () => {
+        clearSocialFallback();
+        clearTimeout(telegramFallbackTimer);
+        telegramFallbackTimer = 0;
+      });
       $$(".socials a[data-app-link]").forEach(link => link.addEventListener("click", event => {
         if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
         event.preventDefault();
@@ -893,9 +899,20 @@
       let pendingOtp = "";
       let otpExpiresAt = 0;
       let currentPosition = null;
+      let telegramFallbackTimer = 0;
+      const openTelegramBot = () => {
+        clearTimeout(telegramFallbackTimer);
+        const tgUrl = "tg://resolve?domain=SurxonVoha_rasmiy_bot&start=login";
+        const webUrl = "https://t.me/SurxonVoha_rasmiy_bot?start=login";
+        window.location.href = tgUrl;
+        telegramFallbackTimer = setTimeout(() => {
+          if (!document.hidden) window.location.href = webUrl;
+        }, 1500);
+      };
       const startOtpCountdown = () => {
         otpExpiresAt = Date.now() + 59000;
         $("#otp-entry").hidden = false;
+        $("#otp-countdown").hidden = false;
         $("#auth-otp").value = "";
         $("#otp-countdown").textContent = "59s";
         clearInterval(authTimer);
@@ -927,6 +944,7 @@
         clearInterval(authTimer);
         pendingOtp = "";
         $("#otp-entry").hidden = true;
+        $("#otp-countdown").hidden = true;
         hideStatus($("#otp-banner"));
         hideStatus($("#auth-status"));
       }));
@@ -941,9 +959,12 @@
         const userEmail = $("#auth-identity").value.trim();
         const userName = $("#auth-name").value.trim();
         if (provider === "telegram") {
+          openTelegramBot();
           $("#otp-entry").hidden = false;
+          $("#otp-countdown").hidden = true;
           $("#auth-otp").value = "";
-          showStatus($("#otp-banner"), "Botda kanal obunasini tekshirtiring va yuborilgan 5 xonali kodni kiriting.", "success");
+          showStatus($("#otp-banner"), "Botni oching, kanal obunasini tekshiring va 5 xonali kodni shu yerga kiriting.", "success");
+          $("#auth-otp").focus();
           return;
         }
         if (provider === "gmail" && !/^[^\s@]+@gmail\.com$/i.test(userEmail)) {
