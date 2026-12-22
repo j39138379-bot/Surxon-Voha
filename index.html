@@ -11,6 +11,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>SURXON VOHA</title>
+  <script src="./supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0B0B0D;--panel:#151519;--panel-2:#1d1d22;--gold:#D4AF37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--green:#14804a;--red:#a83c42;--blue:#316d91;--danger:#ff7777}
@@ -79,6 +80,8 @@
     .nav-button .icon{font-size:19px;line-height:1.1}
     .nav-button[aria-current=page]{color:var(--gold);background:#262216}
     .taxi-status{border:1px solid #735b28;background:linear-gradient(110deg,#282115,#1b1b20);color:#f2d578;font-weight:750}
+    .global-announcement{padding:10px 12px;margin:12px 0 0;border:1px solid var(--gold);border-radius:10px;background:#282115;color:#f2d578;font-weight:700}
+    .global-announcement:empty{display:none}
     .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
     .calendar-date{display:grid;gap:3px;align-content:start}
     .day-name{text-align:center;color:var(--muted);font-size:10px;padding:3px 0}
@@ -119,6 +122,7 @@
       </div>
       <button class="button gold small" id="open-auth">Kirish / Ro'yxatdan o'tish</button>
     </header>
+    <aside id="global-announcement" class="global-announcement" role="status" aria-live="polite" hidden></aside>
     <main>
       <section class="tab-panel" id="feed-panel" aria-labelledby="feed-title">
         <h1 id="feed-title">Lenta &amp; AI</h1>
@@ -208,7 +212,7 @@
       <section class="tab-panel" id="auto-panel" aria-labelledby="auto-title" hidden>
         <h1 id="auto-title">Avto Xizmatlar</h1>
         <p class="muted">Surxondaryoning barcha 15 tumani va shahridagi egalar joylagan xizmatlar.</p>
-        <div class="status taxi-status" role="status">🚕 Taksi moduli alohida yangilanmoqda — tez kunda!</div>
+        <div class="status taxi-status" id="taxi-service-status" role="status">🚕 Taksi moduli alohida yangilanmoqda — tez kunda!</div>
         <article class="card">
           <h2>Xizmatlarni topish</h2>
           <div class="row">
@@ -421,6 +425,30 @@
       };
       const hideStatus = element => { element.hidden = true; element.textContent = ""; };
       const STORAGE = {user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies",autoServices:"surxon-auto-services"};
+      async function loadPlatformSettings() {
+        const config = window.SURXON_SUPABASE || {};
+        if (!config.url || !config.anonKey) return;
+        try {
+          const result = await fetch(`${config.url.replace(/\/$/, "")}/functions/v1/admin-api`, {
+            method:"POST",
+            headers:{"Content-Type":"application/json",apikey:config.anonKey},
+            body:JSON.stringify({action:"public-settings"})
+          });
+          if (!result.ok) throw new Error(`Platform settings request failed (${result.status}).`);
+          const payload = await result.json();
+          const settings = Object.fromEntries((payload.settings || []).map(item => [item.key,item.value]));
+          const announcement = $("#global-announcement");
+          const message = String(settings.announcement || "").trim();
+          announcement.textContent = message;
+          announcement.hidden = !message;
+          const taxiStatus = $("#taxi-service-status");
+          if (settings.taxi_status === "active") taxiStatus.textContent = "🚕 Taxi Service faol.";
+          else if (settings.taxi_status === "maintenance") taxiStatus.textContent = "🚕 Taxi Service texnik xizmatda.";
+        } catch (error) {
+          console.error("Platform settings yuklanmadi:", error);
+        }
+      }
+      loadPlatformSettings();
       const load = (key, fallback = []) => {
         try {
           const value = localStorage.getItem(key);

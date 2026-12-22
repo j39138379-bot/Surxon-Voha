@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0D">
+  <meta name="description" content="SURXON VOHA xavfsiz boshqaruv paneli.">
+  <link rel="manifest" href="./admin-manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>SV ADMIN</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b0b0d;--panel:#151519;--panel2:#1d1d22;--gold:#d4af37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--red:#a83c42;--green:#14804a}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .wrap{width:min(100% - 28px,900px);margin:auto;padding:20px 0 48px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 18px;border-bottom:1px solid var(--line)}
+    h1{font-size:23px;margin:0;color:var(--gold);letter-spacing:.08em}
+    h2{font-size:18px;margin:0 0 12px}
+    p{margin:0 0 10px}
+    .muted{color:var(--muted);font-size:13px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:14px 0}
+    .stack{display:grid;gap:12px}
+    .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    .row>*{flex:1}
+    label{display:grid;gap:5px;color:#ddd9ce;font-size:13px}
+    input,select,textarea{width:100%;min-height:44px;padding:10px;border:1px solid #494950;border-radius:9px;background:#0d0d10;color:var(--text)}
+    textarea{min-height:88px;resize:vertical}
+    .button{border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);padding:10px 13px;font-weight:700}
+    .button.gold{background:var(--gold);border-color:var(--gold);color:#171409}
+    .button.danger{border-color:#713c42;color:#ffc1c1}
+    .button:disabled{opacity:.55;cursor:wait}
+    .status{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#202025;color:#ddd;margin:12px 0;white-space:pre-wrap}
+    .status.error{border-color:#713c42;color:#ffc1c1}
+    .status.success{border-color:#286a47;color:#b8f1cd}
+    .status[hidden],[hidden]{display:none!important}
+    .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+    .metric{border:1px solid var(--line);border-radius:10px;padding:12px;background:#111114}
+    .metric strong{display:block;color:var(--gold);font-size:24px}
+    .metric span{color:var(--muted);font-size:12px}
+    .listing{display:grid;gap:8px;border-top:1px solid var(--line);padding:12px 0}
+    .listing:first-child{border-top:0}
+    .listing-title{font-weight:750}
+    .badge{color:var(--gold);font-size:12px}
+    .actions{display:flex;gap:7px;flex-wrap:wrap}
+    .actions button{flex:1}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    @media(min-width:650px){.wrap{padding-top:30px}.card{padding:20px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div><h1>SV ADMIN</h1><p class="muted">SURXON VOHA · boshqaruv paneli</p></div>
+      <button class="button" id="logout" type="button" hidden>Chiqish</button>
+    </header>
+    <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+    <section id="login-panel" class="card">
+      <h2>Egasi uchun xavfsiz kirish</h2>
+      <p class="muted">Kirish serverda tekshiriladi. PIN kod ushbu sahifaga yozilmaydi.</p>
+      <form id="login-form" class="stack">
+        <label for="email">Egasi email manzili
+          <input id="email" name="email" type="email" value="jeshonqulov555@gmail.com" autocomplete="username" required>
+        </label>
+        <label for="pin">Admin PIN
+          <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required>
+        </label>
+        <button class="button gold" type="submit">Xavfsiz kirish</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <article class="card">
+        <div class="section-head"><h2>Jonli ko'rsatkichlar</h2><button class="button" id="refresh" type="button">Yangilash</button></div>
+        <p class="muted">Ko'rsatkichlar umumiy Supabase bazasidan olinadi. Saytning eski brauzer-local ma'lumotlari ko'chirilmaguncha bu yerda ko'rinmaydi.</p>
+        <div id="metrics" class="metrics"></div>
+      </article>
+      <article class="card">
+        <h2>Masofaviy funksiyalar</h2>
+        <form id="taxi-form" class="stack">
+          <label for="taxi-status">Taxi Service
+            <select id="taxi-status" name="taxi_status">
+              <option value="active">Faol</option>
+              <option value="maintenance">Texnik xizmatda</option>
+            </select>
+          </label>
+          <button class="button gold" type="submit">Taxi holatini saqlash</button>
+        </form>
+        <form id="announcement-form" class="stack" style="margin-top:18px">
+          <label for="announcement">Barcha foydalanuvchilar uchun yuqori e'lon (240 belgigacha)
+            <textarea id="announcement" maxlength="240" placeholder="E'lon matni..."></textarea>
+          </label>
+          <button class="button gold" type="submit">E'lonni e'lon qilish</button>
+        </form>
+      </article>
+      <article class="card">
+        <h2>Foydalanuvchi hamyoni va DROP bonuslari</h2>
+        <form id="user-search" class="row">
+          <label for="personal-id">6 xonali Personal ID
+            <input id="personal-id" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+          </label>
+          <button class="button gold" type="submit">Qidirish</button>
+        </form>
+        <div id="user-result" style="margin-top:12px"></div>
+      </article>
+      <article class="card">
+        <div class="section-head"><h2>E'lonlarni boshqarish</h2><button class="button" id="load-listings" type="button">Ro'yxatni yangilash</button></div>
+        <div id="listings" class="muted">Ro'yxat yuklanmadi.</div>
+      </article>
+    </section>
+  </main>
+  <script src="./supabase-config.js"></script>
+  <script>
+    "use strict";
+    (() => {
+      const OWNER = "jeshonqulov555@gmail.com";
+      const config = window.SURXON_SUPABASE || {};
+      const status = document.querySelector("#status");
+      const loginPanel = document.querySelector("#login-panel");
+      const dashboard = document.querySelector("#dashboard");
+      const logoutButton = document.querySelector("#logout");
+      let session = sessionStorage.getItem("sv-admin-session") || "";
+      const showStatus = (message, kind = "") => {
+        status.textContent = message;
+        status.className = `status${kind ? ` ${kind}` : ""}`;
+        status.hidden = false;
+      };
+      const hideStatus = () => { status.hidden = true; status.textContent = ""; };
+      const api = async (action, data = {}, authenticated = true) => {
+        if (!config.url || !config.anonKey) throw new Error("Supabase sozlanmagan. supabase-config.js fayliga loyiha URL va anon key kiriting.");
+        const headers = { "Content-Type": "application/json", apikey: config.anonKey };
+        if (authenticated && session) headers["x-admin-session"] = session;
+        const result = await fetch(`${config.url.replace(/\/$/, "")}/functions/v1/admin-api`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ action, ...data })
+        });
+        const payload = await result.json().catch(() => ({}));
+        if (!result.ok) {
+          if (result.status === 401 && authenticated) showLogin();
+          throw new Error(payload.error || `Server xatosi (${result.status}).`);
+        }
+        return payload;
+      };
+      function showLogin() {
+        session = "";
+        sessionStorage.removeItem("sv-admin-session");
+        loginPanel.hidden = false;
+        dashboard.hidden = true;
+        logoutButton.hidden = true;
+      }
+      function showDashboard() {
+        loginPanel.hidden = true;
+        dashboard.hidden = false;
+        logoutButton.hidden = false;
+      }
+      const formatNumber = value => Number(value || 0).toLocaleString("uz-UZ");
+      async function refreshDashboard() {
+        const result = await api("dashboard");
+        const labels = [
+          ["users", "Foydalanuvchilar"],
+          ["shops", "Do'konlar"],
+          ["autoServices", "Avto xizmatlar"],
+          ["bookings", "To'yxona bandlovlari"]
+        ];
+        const metrics = document.querySelector("#metrics");
+        metrics.replaceChildren(...labels.map(([key, label]) => {
+          const item = document.createElement("div");
+          item.className = "metric";
+          const value = document.createElement("strong");
+          value.textContent = formatNumber(result.counts[key]);
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          item.append(value, caption);
+          return item;
+        }));
+        const settings = Object.fromEntries((result.settings || []).map(item => [item.key, item.value]));
+        document.querySelector("#taxi-status").value = settings.taxi_status || "maintenance";
+        document.querySelector("#announcement").value = settings.announcement || "";
+      }
+      async function loadListings() {
+        const { listings } = await api("listings");
+        const root = document.querySelector("#listings");
+        root.replaceChildren();
+        if (!listings.length) {
+          root.textContent = "Hozircha umumiy bazada e'lon mavjud emas.";
+          return;
+        }
+        listings.forEach(item => {
+          const row = document.createElement("article");
+          row.className = "listing";
+          const title = document.createElement("div");
+          title.className = "listing-title";
+          title.textContent = item.title || "Nomsiz e'lon";
+          const details = document.createElement("div");
+          details.className = "muted";
+          details.textContent = `${item.kind} · ${item.district || "Hudud ko'rsatilmagan"} · ${item.owner || "Egasi noma'lum"} · ${item.status === "removed" ? "Yashirilgan" : "Faol"}`;
+          const badge = document.createElement("div");
+          badge.className = "badge";
+          badge.textContent = item.verified ? "✅ Rasmiy tasdiqlangan" : "Tasdiqlanmagan";
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const visibility = document.createElement("button");
+          visibility.className = "button";
+          visibility.type = "button";
+          visibility.textContent = item.status === "removed" ? "Qayta ko'rsatish" : "Yashirish";
+          visibility.addEventListener("click", async () => {
+            visibility.disabled = true;
+            try {
+              await api("listing-status", { id: item.id, status: item.status === "removed" ? "active" : "removed" });
+              await Promise.all([loadListings(), refreshDashboard()]);
+              showStatus("E'lon holati yangilandi.", "success");
+            } catch (error) { showStatus(error.message, "error"); }
+            finally { visibility.disabled = false; }
+          });
+          const verify = document.createElement("button");
+          verify.className = "button";
+          verify.type = "button";
+          verify.textContent = item.verified ? "Tasdiqni olib tashlash" : "Tasdiqlash";
+          verify.addEventListener("click", async () => {
+            verify.disabled = true;
+            try {
+              await api("listing-update", { id: item.id, verified: !item.verified });
+              await Promise.all([loadListings(), refreshDashboard()]);
+              showStatus("Tasdiqlash holati yangilandi.", "success");
+            } catch (error) { showStatus(error.message, "error"); }
+            finally { verify.disabled = false; }
+          });
+          const remove = document.createElement("button");
+          remove.className = "button danger";
+          remove.type = "button";
+          remove.textContent = "O'chirish";
+          remove.addEventListener("click", async () => {
+            if (!window.confirm(`"${item.title}" e'lonini butunlay o'chirasizmi?`)) return;
+            remove.disabled = true;
+            try {
+              await api("listing-delete", { id: item.id });
+              await Promise.all([loadListings(), refreshDashboard()]);
+              showStatus("E'lon o'chirildi.", "success");
+            } catch (error) { showStatus(error.message, "error"); }
+            finally { remove.disabled = false; }
+          });
+          actions.append(visibility, verify, remove);
+          row.append(title, details, badge, actions);
+          root.append(row);
+        });
+      }
+      async function bootDashboard() {
+        hideStatus();
+        showDashboard();
+        try {
+          await Promise.all([refreshDashboard(), loadListings()]);
+        } catch (error) { showStatus(error.message, "error"); }
+      }
+      document.querySelector("#login-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = event.currentTarget.querySelector("button[type=submit]");
+        const email = document.querySelector("#email").value.trim().toLowerCase();
+        const pin = document.querySelector("#pin").value;
+        if (email !== OWNER) {
+          showStatus("Kirish faqat egasining email manziliga ruxsat etilgan.", "error");
+          return;
+        }
+        button.disabled = true;
+        try {
+          const result = await api("login", { email, pin }, false);
+          session = result.session;
+          sessionStorage.setItem("sv-admin-session", session);
+          document.querySelector("#pin").value = "";
+          await bootDashboard();
+        } catch (error) { showStatus(error.message, "error"); }
+        finally { button.disabled = false; }
+      });
+      document.querySelector("#refresh").addEventListener("click", async () => {
+        try { await Promise.all([refreshDashboard(), loadListings()]); showStatus("Ma'lumotlar yangilandi.", "success"); }
+        catch (error) { showStatus(error.message, "error"); }
+      });
+      document.querySelector("#load-listings").addEventListener("click", async () => {
+        try { await loadListings(); showStatus("E'lonlar yangilandi.", "success"); }
+        catch (error) { showStatus(error.message, "error"); }
+      });
+      document.querySelector("#taxi-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        try {
+          await api("settings-update", { key: "taxi_status", value: document.querySelector("#taxi-status").value });
+          showStatus("Taxi Service holati saqlandi.", "success");
+        } catch (error) { showStatus(error.message, "error"); }
+      });
+      document.querySelector("#announcement-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        try {
+          const value = document.querySelector("#announcement").value.trim();
+          await api("settings-update", { key: "announcement", value });
+          showStatus(value ? "Global e'lon e'lon qilindi." : "Global e'lon olib tashlandi.", "success");
+        } catch (error) { showStatus(error.message, "error"); }
+      });
+      document.querySelector("#user-search").addEventListener("submit", async event => {
+        event.preventDefault();
+        const root = document.querySelector("#user-result");
+        root.replaceChildren();
+        try {
+          const { user } = await api("user-lookup", { personalId: document.querySelector("#personal-id").value });
+          if (!user) { root.textContent = "Foydalanuvchi topilmadi."; return; }
+          const heading = document.createElement("p");
+          heading.textContent = `${user.name || "Nomsiz foydalanuvchi"} · ID ${user.personal_id} · ${user.email || ""}`;
+          const balance = document.createElement("p");
+          balance.textContent = `Hamyon: ${formatNumber(user.wallet_balance)} so'm · DROP: ${formatNumber(user.bonus_coins)}`;
+          const form = document.createElement("form");
+          form.className = "stack";
+          form.innerHTML = '<div class="row"><label for="adjust-type">Balans turi<select id="adjust-type"><option value="wallet_balance">Hamyon (UZS)</option><option value="bonus_coins">DROP bonuslari</option></select></label><label for="adjust-amount">Miqdor (ayirish uchun minus bilan)<input id="adjust-amount" type="number" step="1" required></label></div><button class="button gold" type="submit">Balansni o\'zgartirish</button>';
+          form.addEventListener("submit", async adjustEvent => {
+            adjustEvent.preventDefault();
+            const amount = Number(form.querySelector("#adjust-amount").value);
+            try {
+              const result = await api("user-adjust", {
+                personalId: user.personal_id,
+                field: form.querySelector("#adjust-type").value,
+                amount
+              });
+              user.wallet_balance = result.user.wallet_balance;
+              user.bonus_coins = result.user.bonus_coins;
+              balance.textContent = `Hamyon: ${formatNumber(user.wallet_balance)} so'm · DROP: ${formatNumber(user.bonus_coins)}`;
+              showStatus("Foydalanuvchi balansi yangilandi.", "success");
+            } catch (error) { showStatus(error.message, "error"); }
+          });
+          root.append(heading, balance, form);
+        } catch (error) { showStatus(error.message, "error"); }
+      });
+      logoutButton.addEventListener("click", async () => {
+        let failure = "";
+        try { if (session) await api("logout"); }
+        catch (error) { failure = error.message; }
+        showLogin();
+        showStatus(failure || "Tizimdan chiqildi.", failure ? "error" : "success");
+      });
+      if (session) bootDashboard();
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed:", error)));
+      }
+    })();
+  </script>
+</body>
+</html>

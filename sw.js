@@ -6,6 +6,9 @@ const APP_SHELL = [
   "./index.html",
   "./privacy.html",
   "./manifest.json",
+  "./admin.html",
+  "./admin-manifest.json",
+  "./supabase-config.js",
   "./icon-192.png",
   "./icon-512.png"
 ];
