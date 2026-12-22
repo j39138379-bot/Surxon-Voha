@@ -4,8 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0D">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="description" content="Surxondaryo uchun xizmatlar, e'lonlar va AI yordamchisi.">
-  <link rel="icon" href="data:,">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>SURXON VOHA</title>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
@@ -55,6 +59,10 @@
     .payment-options{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
     .payment-badge{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:750}
     .payment-badge.uzum{border-color:#7650ad;background:linear-gradient(110deg,#5d318e,#d5ae39);color:#fff}
+    .account-id{font-size:26px;letter-spacing:.12em;color:var(--gold);font-weight:850;margin:4px 0}
+    .account-balance{font-size:22px;font-weight:800}
+    .site-footer{text-align:center;border-top:1px solid var(--line);padding:20px 0 12px;color:var(--muted);font-size:12px}
+    .site-footer a{color:var(--gold)}
     .result-list{display:grid;gap:10px;margin-top:12px}
     .result{padding:12px;border:1px solid var(--line);border-radius:12px;background:#111114}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
@@ -178,21 +186,30 @@
       <section class="tab-panel" id="profile-panel" aria-labelledby="profile-title" hidden>
         <h1 id="profile-title">Profil &amp; Hamyon</h1>
         <article class="card">
-          <h2>UzCard / Humo / Uzum Bank hamyonini to'ldirish</h2>
-          <p class="muted">Bu faqat ushbu brauzerda saqlanadigan sinov balansi; haqiqiy karta yechimi yoki pul o'tkazmasi bajarilmaydi.</p>
+          <h2>Shaxsiy hisob</h2>
+          <p class="muted">Shaxsiy ID</p>
+          <p class="account-id" id="personal-id">—</p>
+          <button class="button small" id="copy-personal-id" type="button">IDni nusxalash</button>
+          <p class="muted" id="bonus-details">Kirishdan so'ng boshlang'ich bonus faollashadi.</p>
+          <p class="account-balance">Hamyon: <span id="wallet-balance">0</span> so'm</p>
+        </article>
+        <article class="card">
+          <h2>Hamyonni to'ldirish</h2>
+          <p class="muted">To'lov usulini tanlang va to'lov izohi sifatida shaxsiy ID raqamingizdan foydalaning.</p>
           <div class="payment-options" aria-label="To'lov usullari">
+            <span class="payment-badge">Payme</span>
+            <span class="payment-badge">Click</span>
+            <span class="payment-badge uzum">Uzum Bank</span>
             <span class="payment-badge">UzCard</span>
             <span class="payment-badge">Humo</span>
-            <span class="payment-badge uzum">Uzum Bank</span>
           </div>
-          <a class="button" href="https://uzumbank.uz" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-bottom:12px">Uzum Bank'ni ochish</a>
-          <p><strong>Hamyon balansi: <span id="wallet-balance">0</span> so'm</strong></p>
           <form id="wallet-form" class="stack">
-            <div class="field"><label for="wallet-method">To'lov usuli</label><select id="wallet-method"><option>UzCard</option><option>Humo</option><option>Uzum Bank</option></select></div>
+            <div class="field"><label for="wallet-method">To'lov usuli</label><select id="wallet-method"><option>Payme</option><option>Click</option><option>Uzum Bank</option><option>UzCard</option><option>Humo</option></select></div>
             <div class="field"><label for="wallet-amount">Summa (so'm)</label><input id="wallet-amount" type="number" min="1000" step="1000" required></div>
-            <button class="button gold" type="submit">Mahalliy balansga qo'shish</button>
+            <button class="button gold" type="submit">To'lov ma'lumotlarini ko'rsatish</button>
           </form>
           <div class="status" id="wallet-status" role="status" hidden></div>
+          <p class="muted">To'lov provayderlari bilan haqiqiy to'lov qabul qilish hozircha ulanmagan. To'lovni tasdiqlash va balansga o'tkazish uchun merchant integratsiyasi talab qilinadi.</p>
         </article>
         <article class="card">
           <h2>Dorixona va dori qo'shish</h2>
@@ -225,6 +242,7 @@
         <div class="status" id="profile-status" role="status" hidden></div>
       </section>
     </main>
+    <footer class="site-footer"><a href="./privacy.html">Maxfiylik siyosati / Privacy Policy</a></footer>
   </div>
   <nav class="bottom-nav" aria-label="Asosiy bo'limlar">
     <button class="nav-button" type="button" data-panel="feed-panel" aria-current="page"><span class="icon">◉</span><span>Lenta &amp; AI</span></button>
@@ -292,7 +310,7 @@
         element.hidden = false;
       };
       const hideStatus = element => { element.hidden = true; element.textContent = ""; };
-      const STORAGE = {user:"surxon-user",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies",wallet:"surxon-wallet"};
+      const STORAGE = {user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies"};
       const load = (key, fallback = []) => {
         try {
           const value = localStorage.getItem(key);
@@ -305,6 +323,49 @@
       };
       const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
       const createId = () => `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+      const normalizeIdentity = value => String(value || "").trim().toLocaleLowerCase();
+      const createPersonalId = accounts => {
+        const usedIds = new Set(accounts.map(account => account.personalId));
+        for (let attempt = 0; attempt < 1000; attempt += 1) {
+          let value;
+          if (window.crypto && window.crypto.getRandomValues) {
+            const random = new Uint32Array(1);
+            const limit = Math.floor(4294967296 / 900000) * 900000;
+            do { window.crypto.getRandomValues(random); } while (random[0] >= limit);
+            value = 100000 + random[0] % 900000;
+          } else {
+            value = 100000 + Math.floor(Math.random() * 900000);
+          }
+          const personalId = String(value);
+          if (!usedIds.has(personalId)) return personalId;
+        }
+        throw new Error("Yangi shaxsiy ID yaratib bo'lmadi. Keyinroq urinib ko'ring.");
+      };
+      const saveAccount = user => {
+        const accounts = load(STORAGE.accounts, []);
+        const identity = normalizeIdentity(user.identity);
+        const index = accounts.findIndex(account =>
+          account.provider === user.provider && normalizeIdentity(account.identity) === identity
+        );
+        const existing = index === -1 ? null : accounts[index];
+        const now = new Date();
+        const bonusExpiresAt = existing && existing.bonusExpiresAt
+          ? existing.bonusExpiresAt
+          : (() => { const date = new Date(now); date.setMonth(date.getMonth() + 1); return date.toISOString(); })();
+        const account = {
+          ...existing,
+          ...user,
+          personalId: existing && existing.personalId ? existing.personalId : createPersonalId(accounts),
+          walletBalance: existing && Number.isSafeInteger(existing.walletBalance) ? existing.walletBalance : 100000,
+          bonusStartedAt: existing && existing.bonusStartedAt ? existing.bonusStartedAt : now.toISOString(),
+          bonusExpiresAt
+        };
+        if (index === -1) accounts.push(account);
+        else accounts[index] = account;
+        save(STORAGE.accounts, accounts);
+        save(STORAGE.user, account);
+        return account;
+      };
       const createOtp = () => {
         if (!window.crypto || !window.crypto.getRandomValues) return String(Math.floor(10000 + Math.random() * 90000));
         const values = new Uint32Array(1);
@@ -325,6 +386,13 @@
         reader.onerror = () => reject(new Error(`${file.name}: faylni o'qib bo'lmadi.`));
         reader.readAsDataURL(file);
       });
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(error => {
+            console.error("Service worker ro'yxatdan o'tmadi:", error);
+          });
+        });
+      }
       const districtByName = name => districts.find(district => district.name === name);
       function populateDistricts() {
         $$("select").filter(select => /district/i.test(select.id)).forEach(select => {
@@ -385,12 +453,22 @@
       function refreshProfile() {
         const user = currentUser();
         $("#open-auth").textContent = user ? user.name : "Kirish / Ro'yxatdan o'tish";
-        $("#wallet-balance").textContent = Number(load(STORAGE.wallet, 0)).toLocaleString("uz-UZ");
+        $("#personal-id").textContent = user && user.personalId ? user.personalId : "—";
+        $("#wallet-balance").textContent = Number(user && user.walletBalance || 0).toLocaleString("uz-UZ");
+        $("#bonus-details").textContent = user
+          ? `1 oylik bepul boshlang'ich bonus: 100 000 so'm · Amal qilish muddati: ${new Date(user.bonusExpiresAt).toLocaleDateString("uz-UZ")}`
+          : "Kirishdan so'ng 1 oylik bepul boshlang'ich bonus faollashadi.";
         const assistant = user ? user.assistant : "Turg'unoy";
         $("#avatar-name").textContent = assistant;
         $("#avatar-face").textContent = assistant === "Toshtemur" ? "👨" : "👩";
         $("#open-chat").setAttribute("aria-label", `${assistant} AI chatini ochish`);
         $("#chat-title").textContent = `${assistant} AI`;
+      }
+      try {
+        const savedUser = currentUser();
+        if (savedUser) saveAccount(savedUser);
+      } catch (error) {
+        showStatus($("#profile-status"), error instanceof Error ? error.message : "Hisob ma'lumotini saqlab bo'lmadi.", "error");
       }
       renderFeed();
       refreshProfile();
@@ -546,16 +624,16 @@
           identity:$("#auth-identity").value.trim()
         };
         try {
-          save(STORAGE.user,user);
-        } catch {
-          showStatus($("#auth-status"), "Brauzer foydalanuvchini saqlay olmadi. Xotira sozlamalarini tekshiring.", "error");
+          Object.assign(user, saveAccount(user));
+        } catch (error) {
+          showStatus($("#auth-status"), error instanceof Error ? error.message : "Brauzer foydalanuvchini saqlay olmadi. Xotira sozlamalarini tekshiring.", "error");
           return;
         }
         clearInterval(authTimer);
         pendingOtp = "";
         hideStatus($("#otp-banner"));
         refreshProfile();
-        showStatus($("#auth-status"), `Xush kelibsiz, ${user.name}! Sizga ${user.assistant} AI biriktirildi.`, "success");
+        showStatus($("#auth-status"), `Xush kelibsiz, ${user.name}! Shaxsiy ID: ${user.personalId}. Boshlang'ich bonus: 100 000 so'm.`, "success");
         if (continueToPost) {
           continueToPost = false;
           document.querySelector('[data-panel="profile-panel"]').click();
@@ -780,19 +858,27 @@
 
       $("#wallet-form").addEventListener("submit", event => {
         event.preventDefault();
+        if (!requireLogin("Hamyonni to'ldirish uchun avval tizimga kiring.")) return;
         const amount = Number($("#wallet-amount").value);
         if (!Number.isSafeInteger(amount) || amount < 1000) {
           showStatus($("#wallet-status"), "Summani kamida 1 000 so'm qilib kiriting.", "error");
           return;
         }
+        const user = currentUser();
+        const method = $("#wallet-method").value;
+        showStatus($("#wallet-status"), `${method} orqali ${amount.toLocaleString("uz-UZ")} so'm to'lov uchun izoh: SURXON VOHA ID ${user.personalId}. To'lov provayderiga ulanish sozlanmagan, balans o'zgartirilmadi.`, "error");
+      });
+      $("#copy-personal-id").addEventListener("click", async () => {
+        const user = currentUser();
+        if (!user || !user.personalId) {
+          showStatus($("#wallet-status"), "IDni nusxalash uchun avval tizimga kiring.", "error");
+          return;
+        }
         try {
-          const balance = Number(load(STORAGE.wallet,0)) + amount;
-          if (!Number.isSafeInteger(balance)) throw new Error("Balans miqdori juda katta.");
-          save(STORAGE.wallet,balance);
-          refreshProfile();
-          showStatus($("#wallet-status"), `${amount.toLocaleString("uz-UZ")} so'm mahalliy sinov balansiga qo'shildi. Bu haqiqiy karta tranzaksiyasi emas.`, "success");
-        } catch (error) {
-          showStatus($("#wallet-status"), error instanceof Error ? error.message : "Balansni saqlab bo'lmadi.", "error");
+          await navigator.clipboard.writeText(user.personalId);
+          showStatus($("#wallet-status"), `Shaxsiy ID ${user.personalId} nusxalandi.`, "success");
+        } catch {
+          showStatus($("#wallet-status"), "IDni avtomatik nusxalab bo'lmadi. Uni ekrandan qo'lda ko'chiring.", "error");
         }
       });
       $("#pharmacy-form").addEventListener("submit", event => {

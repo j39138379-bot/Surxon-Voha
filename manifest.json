@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "SURXON VOHA",
+  "short_name": "SURXON VOHA",
+  "description": "Surxondaryo uchun xizmatlar, e'lonlar va AI yordamchisi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0B0B0D",
+  "background_color": "#0B0B0D",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
