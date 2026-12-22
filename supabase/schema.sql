@@ -172,10 +172,22 @@ create table if not exists public.ai_audit_logs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.telegram_otp_codes (
+  id uuid primary key default gen_random_uuid(),
+  telegram_id text not null,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  attempts integer not null default 0 check (attempts >= 0),
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 create index if not exists listings_created_at_idx on public.listings (created_at desc);
 create index if not exists posts_created_at_idx on public.posts (created_at desc);
 create index if not exists wedding_bookings_date_idx on public.wedding_bookings (booking_date);
 create index if not exists ai_audit_logs_created_at_idx on public.ai_audit_logs (created_at desc);
+create index if not exists telegram_otp_codes_identity_created_idx on public.telegram_otp_codes (telegram_id, created_at desc);
+create index if not exists telegram_otp_codes_expiry_idx on public.telegram_otp_codes (expires_at);
 
 insert into public.platform_settings (key, value)
 values
@@ -192,10 +204,12 @@ alter table public.wedding_bookings enable row level security;
 alter table public.platform_settings enable row level security;
 alter table public.posts enable row level security;
 alter table public.ai_audit_logs enable row level security;
+alter table public.telegram_otp_codes enable row level security;
 
 revoke all on public.admin_sessions, public.admin_login_attempts, public.profiles,
   public.balance_adjustments, public.listings, public.wedding_bookings,
-  public.platform_settings, public.posts, public.ai_audit_logs from anon, authenticated;
+  public.platform_settings, public.posts, public.ai_audit_logs,
+  public.telegram_otp_codes from anon, authenticated;
 revoke all on function public.consume_admin_login_attempt(text) from public, anon, authenticated;
 grant execute on function public.consume_admin_login_attempt(text) to service_role;
 revoke all on function public.verify_admin_login(text, text) from public, anon, authenticated;
