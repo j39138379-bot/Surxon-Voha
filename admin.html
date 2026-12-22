@@ -59,7 +59,7 @@
     <div id="status" class="status" role="status" aria-live="polite" hidden></div>
     <section id="login-panel" class="card">
       <h2>Egasi uchun xavfsiz kirish</h2>
-      <p class="muted">Kirish serverda tekshiriladi. PIN kod ushbu sahifaga yozilmaydi.</p>
+      <p class="muted">Kirish PIN kodi serverda tekshiriladi. Aloqa uzilsa xavfsiz kirish uchun qayta urinib ko'ring.</p>
       <form id="login-form" class="stack">
         <label for="email">Egasi email manzili
           <input id="email" name="email" type="email" value="jeshonqulov555@gmail.com" autocomplete="username" required>
@@ -278,7 +278,37 @@
         }
         button.disabled = true;
         try {
-          session = await rpc("admin_create_session", { p_email: email, p_pin: pin }, false);
+          const callLoginRpc = async (name, args) => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 4000);
+            try {
+              const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  apikey: SUPABASE_ANON_KEY,
+                  Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+                },
+                body: JSON.stringify(args),
+                signal: controller.signal
+              });
+              const payload = await response.json().catch(() => null);
+              if (!response.ok) {
+                const error = new Error(payload?.message || payload?.details || `Supabase xatosi (${response.status}).`);
+                error.status = response.status;
+                throw error;
+              }
+              return payload;
+            } catch (error) {
+              if (error instanceof TypeError || error.name === "AbortError") {
+                throw new Error("Supabase bilan bog‘lanib bo‘lmadi yoki so‘rov 4 soniyada javob bermadi.");
+              }
+              throw error;
+            } finally {
+              clearTimeout(timeout);
+            }
+          };
+          session = await callLoginRpc("admin_create_session", { p_email: email, p_pin: pin });
           sessionStorage.setItem("sv-admin-session", session);
           document.querySelector("#pin").value = "";
           await bootDashboard();
