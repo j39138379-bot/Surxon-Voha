@@ -28,8 +28,6 @@ Deno.serve(async request => {
   try {
     const url = requiredEnv("SUPABASE_URL");
     const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
-    const adminEmail = requiredEnv("ADMIN_EMAIL").trim().toLowerCase();
-    const adminPin = requiredEnv("ADMIN_PIN");
     const restHeaders = {
       apikey: serviceKey,
       Authorization: `Bearer ${serviceKey}`,
@@ -71,7 +69,13 @@ Deno.serve(async request => {
         body: JSON.stringify({ p_ip_hash: ipHash })
       });
       if (!rateLimit.ok || !(await rateLimit.json())) return response({ error: "Too many attempts. Try again later." }, 429);
-      if (email !== adminEmail || pin !== adminPin) return response({ error: "Email or PIN is incorrect." }, 401);
+      const verified = await fetch(`${url}/rest/v1/rpc/verify_admin_login`, {
+        method: "POST",
+        headers: restHeaders,
+        body: JSON.stringify({ p_email: email, p_pin: pin })
+      });
+      if (!verified.ok) throw new Error(`Admin verification failed (${verified.status}).`);
+      if (!(await verified.json())) return response({ error: "Email or PIN is incorrect." }, 401);
 
       const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
       const token = [...tokenBytes].map(byte => byte.toString(16).padStart(2, "0")).join("");

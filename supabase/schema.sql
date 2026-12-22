@@ -1,4 +1,5 @@
 create extension if not exists pgcrypto;
+create extension if not exists supabase_vault with schema vault;
 
 create table if not exists public.admin_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -35,6 +36,29 @@ begin
       end
   returning attempts into attempt_count;
   return attempt_count <= 5;
+end;
+$$;
+
+create or replace function public.verify_admin_login(p_email text, p_pin text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  configured_pin text;
+begin
+  if lower(btrim(coalesce(p_email, ''))) <> 'jeshonqulov555@gmail.com' or p_pin is null then
+    return false;
+  end if;
+
+  select decrypted_secret
+  into configured_pin
+  from vault.decrypted_secrets
+  where name = 'sv_admin_pin'
+  limit 1;
+
+  return configured_pin is not null and p_pin = configured_pin;
 end;
 $$;
 
@@ -110,6 +134,18 @@ create table if not exists public.listings (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid references public.profiles(id) on delete set null,
+  category text not null default 'other',
+  title text not null,
+  description text not null default '',
+  district text not null default '',
+  data jsonb not null default '{}'::jsonb,
+  status text not null default 'active' check (status in ('active', 'removed')),
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.wedding_bookings (
   id uuid primary key default gen_random_uuid(),
   listing_id uuid not null references public.listings(id) on delete cascade,
@@ -126,6 +162,21 @@ create table if not exists public.platform_settings (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.ai_audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid references public.profiles(id) on delete set null,
+  event_type text not null,
+  model text,
+  input_hash text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists listings_created_at_idx on public.listings (created_at desc);
+create index if not exists posts_created_at_idx on public.posts (created_at desc);
+create index if not exists wedding_bookings_date_idx on public.wedding_bookings (booking_date);
+create index if not exists ai_audit_logs_created_at_idx on public.ai_audit_logs (created_at desc);
+
 insert into public.platform_settings (key, value)
 values
   ('taxi_status', '"maintenance"'::jsonb),
@@ -139,11 +190,15 @@ alter table public.balance_adjustments enable row level security;
 alter table public.listings enable row level security;
 alter table public.wedding_bookings enable row level security;
 alter table public.platform_settings enable row level security;
+alter table public.posts enable row level security;
+alter table public.ai_audit_logs enable row level security;
 
 revoke all on public.admin_sessions, public.admin_login_attempts, public.profiles,
   public.balance_adjustments, public.listings, public.wedding_bookings,
-  public.platform_settings from anon, authenticated;
+  public.platform_settings, public.posts, public.ai_audit_logs from anon, authenticated;
 revoke all on function public.consume_admin_login_attempt(text) from public, anon, authenticated;
 grant execute on function public.consume_admin_login_attempt(text) to service_role;
+revoke all on function public.verify_admin_login(text, text) from public, anon, authenticated;
+grant execute on function public.verify_admin_login(text, text) to service_role;
 revoke all on function public.admin_adjust_balance(char, text, bigint) from public, anon, authenticated;
 grant execute on function public.admin_adjust_balance(char, text, bigint) to service_role;

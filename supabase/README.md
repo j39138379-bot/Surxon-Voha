@@ -2,14 +2,8 @@
 
 The admin app uses Supabase Edge Functions; the service-role key and admin PIN must stay server-side.
 
-1. Create a Supabase project and run `schema.sql` in its SQL editor.
-2. Set function secrets without committing them:
-
-   ```sh
-   supabase secrets set ADMIN_EMAIL=jeshonqulov555@gmail.com ADMIN_PIN='<the owner PIN>'
-   ```
-
-   Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Never put the service-role key or PIN in `supabase-config.js`.
+1. Create a Supabase project and run `supabase-schema.sql` in its SQL editor. The copy at `supabase/schema.sql` contains the same schema.
+2. In **Database → Vault**, create a secret named `sv_admin_pin` and set its value to the owner's PIN. The `verify_admin_login` RPC reads it only on the server. Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Never put the service-role key or PIN in source code or `supabase-config.js`.
 3. Deploy the function from the repository root:
 
    ```sh
@@ -22,4 +16,4 @@ The admin app uses Supabase Edge Functions; the service-role key and admin PIN m
 
 ## Current data integration boundary
 
-The existing `index.html` still stores accounts and listings in each visitor's browser `localStorage`. The admin app reads the shared Supabase tables defined in `schema.sql`; therefore its counts and moderation list will not include those existing browser-local records until the site's account and listing flows are migrated to Supabase and the old records are imported. The global banner and taxi status are already read from the shared settings table. Do not treat the dashboard as a production-wide user/listing console until that data migration is complete.
+The existing `index.html` still stores accounts and listings in each visitor's browser `localStorage`. The admin app reads the shared Supabase tables defined in `supabase-schema.sql`; therefore its counts and moderation list will not include those existing browser-local records until the site's account and listing flows are migrated to Supabase and the old records are imported. The global banner and taxi status are already read from the shared settings table. Do not treat the dashboard as a production-wide user/listing console until that data migration is complete.
