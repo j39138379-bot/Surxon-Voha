@@ -65,6 +65,14 @@
     .site-footer a{color:var(--gold)}
     .result-list{display:grid;gap:10px;margin-top:12px}
     .result{padding:12px;border:1px solid var(--line);border-radius:12px;background:#111114}
+    .category-pills{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+    .category-pill{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);color:var(--text);padding:8px 12px;font-size:12px}
+    .category-pill[aria-pressed=true]{border-color:var(--gold);background:#262216;color:var(--gold)}
+    .listing-status{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 9px;margin:2px 0 8px;font-size:12px;font-weight:750}
+    .listing-status.open{border-color:#286a47;background:#14251c;color:#b8f1cd}
+    .listing-status.closed{border-color:#713c42;background:#2a1719;color:#ffc1c1}
+    .listing-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .listing-actions a{flex:1 1 145px;text-align:center;text-decoration:none}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
     .bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;gap:5px;background:rgba(15,15,18,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px);scrollbar-width:thin}
     .nav-button{flex:1 0 90px;min-width:90px;display:grid;justify-items:center;gap:2px;padding:7px 2px;color:var(--muted);border:0;background:transparent;border-radius:10px;font-size:10px}
@@ -155,29 +163,24 @@
         </details>
       </section>
 
-      <section class="tab-panel" id="travel-panel" aria-labelledby="travel-title" hidden>
-        <h1 id="travel-title">GPS Masofa</h1>
-        <article class="card">
-          <h2>Masofa va yo'l haqi hisoblagichi</h2>
-          <p class="muted">GPS yoki tuman markazlari koordinatalaridan masofa hisoblang. Tarifingizni kiriting.</p>
-          <div class="field"><label for="origin-district">GPS ishlamasa, jo'nash tumani</label><select id="origin-district" required></select></div>
-          <button class="button gold" id="get-location" type="button">Joriy GPS joylashuvimni olish</button>
-          <div class="status" id="gps-status" role="status" hidden></div>
-          <form id="fare-form" class="stack" style="margin-top:12px">
-            <div class="field"><label for="destination-district">Manzil tumani (markaziy koordinata)</label><select id="destination-district" required></select></div>
-            <div class="field"><label for="fare-rate">1 km narxi (so'm, taksi tarifingiz)</label><input id="fare-rate" type="number" min="100" step="100" placeholder="Tarifni kiriting" required></div>
-            <button class="button" type="submit">Masofa va taxminiy narx</button>
-          </form>
-          <div id="fare-result" class="status" role="status" hidden></div>
-          <a id="yandex-route" class="map-link" target="_blank" rel="noopener noreferrer" hidden>Yandex Maps'da yo'nalishni ochish</a>
-        </article>
-      </section>
-
-      <section class="tab-panel" id="medicine-panel" aria-labelledby="medicine-title" hidden>
-        <h1 id="medicine-title">Dorixona &amp; Dori</h1>
+      <section class="tab-panel" id="market-panel" aria-labelledby="market-title" hidden>
+        <h1 id="market-title">Market &amp; Xizmatlar</h1>
+        <p class="muted">Yaqin atrofdagi do'kon, dorixona va xizmatlarni toping.</p>
+        <div class="category-pills" role="group" aria-label="Market kategoriyalari">
+          <button class="category-pill" type="button" data-market-category="" aria-pressed="true">Barchasi</button>
+          <button class="category-pill" type="button" data-market-category="pharmacy" aria-pressed="false">Dorixona</button>
+          <button class="category-pill" type="button" data-market-category="grocery" aria-pressed="false">Oziq-ovqat va Supermarket</button>
+          <button class="category-pill" type="button" data-market-category="electronics" aria-pressed="false">Telefon va Texnika ustaxonasi</button>
+          <button class="category-pill" type="button" data-market-category="clothing" aria-pressed="false">Kiyim-kechak</button>
+          <button class="category-pill" type="button" data-market-category="construction" aria-pressed="false">Qurilish mollari</button>
+          <button class="category-pill" type="button" data-market-category="home" aria-pressed="false">Maishiy texnika va Mebel</button>
+          <button class="category-pill" type="button" data-market-category="other" aria-pressed="false">Go'zallik saloni va Boshqa xizmatlar</button>
+        </div>
+        <div class="status" id="market-status" role="status" hidden></div>
+        <div class="result-list" id="market-results"></div>
         <article class="card">
           <h2>Dori qidirish va yetkazib berish</h2>
-          <p class="muted">Mahalliy dorixona egalarining e'lonlari asosida dori narxi, kuryer haqi va jami hisoblanadi.</p>
+          <p class="muted">Mahalliy dorixona e'lonlaridan dori narxi va kuryer haqini solishtiring.</p>
           <form id="medicine-form" class="stack">
             <div class="field"><label for="medicine-query">Dori nomi</label><input id="medicine-query" required></div>
             <div class="field"><label for="medicine-district">Tuman</label><select id="medicine-district" required></select></div>
@@ -185,6 +188,20 @@
           </form>
           <div class="status" id="medicine-status" role="status" hidden></div>
           <div class="result-list" id="medicine-results"></div>
+        </article>
+        <article class="card">
+          <h2>GPS masofa va yo'l haqi</h2>
+          <p class="muted">GPS yoki tuman markazlari koordinatalaridan masofani hisoblang.</p>
+          <div class="field"><label for="origin-district">GPS ishlamasa, jo'nash tumani</label><select id="origin-district" required></select></div>
+          <button class="button gold" id="get-location" type="button">Joriy GPS joylashuvimni olish</button>
+          <div class="status" id="gps-status" role="status" hidden></div>
+          <form id="fare-form" class="stack" style="margin-top:12px">
+            <div class="field"><label for="destination-district">Manzil tumani (markaziy koordinata)</label><select id="destination-district" required></select></div>
+            <div class="field"><label for="fare-rate">1 km narxi (so'm)</label><input id="fare-rate" type="number" min="100" step="100" placeholder="Tarifni kiriting" required></div>
+            <button class="button" type="submit">Masofa va taxminiy narx</button>
+          </form>
+          <div id="fare-result" class="status" role="status" hidden></div>
+          <a id="yandex-route" class="map-link" target="_blank" rel="noopener noreferrer" hidden>Yandex Maps'da yo'nalishni ochish</a>
         </article>
       </section>
 
@@ -236,11 +253,23 @@
           <form id="pharmacy-form" class="stack">
             <div class="field"><label for="pharmacy-name">Dorixona nomi</label><input id="pharmacy-name" name="name" required></div>
             <div class="field"><label for="pharmacy-district">Tuman</label><select id="pharmacy-district" name="district" required></select></div>
+            <div class="field"><label for="pharmacy-address">Manzil</label><input id="pharmacy-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
+            <button class="button" id="pharmacy-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
+            <div class="status" id="pharmacy-location-status" role="status" hidden></div>
+            <div class="row">
+              <div class="field"><label for="pharmacy-latitude">Kenglik (latitude)</label><input id="pharmacy-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
+              <div class="field"><label for="pharmacy-longitude">Uzunlik (longitude)</label><input id="pharmacy-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
+            </div>
             <div class="field"><label for="pharmacy-medicine">Dori nomi</label><input id="pharmacy-medicine" name="medicine" required></div>
             <div class="row">
               <div class="field"><label for="pharmacy-price">Dori narxi (so'm)</label><input id="pharmacy-price" name="price" type="number" min="1" required></div>
               <div class="field"><label for="pharmacy-courier">Kuryer narxi (so'm)</label><input id="pharmacy-courier" name="courierFee" type="number" min="0" required></div>
             </div>
+            <div class="row">
+              <div class="field"><label for="pharmacy-opens">Ochilish vaqti</label><input id="pharmacy-opens" name="opens" type="time" value="09:00" required></div>
+              <div class="field"><label for="pharmacy-closes">Yopilish vaqti</label><input id="pharmacy-closes" name="closes" type="time" value="18:00" required></div>
+            </div>
+            <label><input name="open24Hours" type="checkbox" style="width:auto;min-height:0;margin-right:6px">24/7 Tun-u kun</label>
             <button class="button gold" type="submit">Dorixona ma'lumotini saqlash</button>
           </form>
           <div class="status" id="pharmacy-status" role="status" hidden></div>
@@ -268,9 +297,29 @@
           <h2>Haqiqiy video yoki do'kon e'loni</h2>
           <p class="muted">Do'koningiz uchun tashqi va ichki ko'rinish rasmlarini, shuningdek videoni yuklang. Suratlarni telefon kamerasi bilan oling.</p>
           <form id="post-form" class="stack">
+            <div class="field"><label for="post-category">Kategoriya</label><select id="post-category" name="category" required>
+              <option value="grocery">Oziq-ovqat va Supermarket</option>
+              <option value="electronics">Telefon va Texnika ustaxonasi</option>
+              <option value="clothing">Kiyim-kechak</option>
+              <option value="construction">Qurilish mollari</option>
+              <option value="home">Maishiy texnika va Mebel</option>
+              <option value="other">Go'zallik saloni va Boshqa xizmatlar</option>
+            </select></div>
             <div class="field"><label for="post-title">E'lon sarlavhasi</label><input id="post-title" name="title" required></div>
             <div class="field"><label for="post-description">Tavsif</label><textarea id="post-description" name="description"></textarea></div>
             <div class="field"><label for="post-district">Tuman</label><select id="post-district" name="district" required></select></div>
+            <div class="field"><label for="post-address">Manzil</label><input id="post-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
+            <button class="button" id="post-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
+            <div class="status" id="post-location-status" role="status" hidden></div>
+            <div class="row">
+              <div class="field"><label for="post-latitude">Kenglik (latitude)</label><input id="post-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
+              <div class="field"><label for="post-longitude">Uzunlik (longitude)</label><input id="post-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="post-opens">Ochilish vaqti</label><input id="post-opens" name="opens" type="time" value="09:00" required></div>
+              <div class="field"><label for="post-closes">Yopilish vaqti</label><input id="post-closes" name="closes" type="time" value="18:00" required></div>
+            </div>
+            <label><input name="open24Hours" type="checkbox" style="width:auto;min-height:0;margin-right:6px">24/7 Tun-u kun</label>
             <div class="field"><label for="post-video">Haqiqiy video (ixtiyoriy)</label><input id="post-video" name="video" type="file" accept="video/*" capture="environment"></div>
             <div class="field"><label for="post-exterior">Do'kon tashqi ko'rinishi · 90° foto</label><input id="post-exterior" name="exterior" type="file" accept="image/*" capture="environment"></div>
             <div class="field"><label for="post-interior">Do'kon ichki ko'rinishi · 90° foto</label><input id="post-interior" name="interior" type="file" accept="image/*" capture="environment"></div>
@@ -286,8 +335,7 @@
   <nav class="bottom-nav" aria-label="Asosiy bo'limlar">
     <button class="nav-button" type="button" data-panel="feed-panel" aria-current="page"><span class="icon">◉</span><span>Lenta &amp; AI</span></button>
     <button class="nav-button" type="button" data-panel="wedding-panel"><span class="icon">♧</span><span>To'yxona</span></button>
-    <button class="nav-button" type="button" data-panel="travel-panel"><span class="icon">⌖</span><span>GPS Masofa</span></button>
-    <button class="nav-button" type="button" data-panel="medicine-panel"><span class="icon">✚</span><span>Dorixona &amp; Dori</span></button>
+    <button class="nav-button" type="button" data-panel="market-panel"><span class="icon">🛍️</span><span>Market &amp; Xizmatlar</span></button>
     <button class="nav-button" type="button" data-panel="auto-panel"><span class="icon">🚘</span><span>Avto Xizmatlar</span></button>
     <button class="nav-button" type="button" data-panel="profile-panel"><span class="icon">♙</span><span>Profil &amp; Hamyon</span></button>
   </nav>
@@ -354,6 +402,15 @@
         cargo:"Yuk tashish",
         special:"Maxsus texnika",
         bus:"Mikroavtobus / Avtobus"
+      };
+      const MARKET_CATEGORY_LABELS = {
+        pharmacy:"Dorixona",
+        grocery:"Oziq-ovqat va Supermarket",
+        electronics:"Telefon va Texnika ustaxonasi",
+        clothing:"Kiyim-kechak",
+        construction:"Qurilish mollari",
+        home:"Maishiy texnika va Mebel",
+        other:"Go'zallik saloni va Boshqa xizmatlar"
       };
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -447,6 +504,100 @@
         });
       }
       const districtByName = name => districts.find(district => district.name === name);
+      function readListingCoordinates(values) {
+        const latitude = String(values.latitude || "").trim();
+        const longitude = String(values.longitude || "").trim();
+        if (Boolean(latitude) !== Boolean(longitude)) {
+          throw new Error("GPS nuqta uchun kenglik va uzunlikni ikkalasini ham kiriting.");
+        }
+        if (!latitude) return {latitude:null,longitude:null};
+        const lat = Number(latitude), lon = Number(longitude);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+          throw new Error("Koordinatalar chegaradan tashqarida. Kenglik -90..90, uzunlik -180..180 bo'lishi kerak.");
+        }
+        return {latitude:lat,longitude:lon};
+      }
+      function addShopActions(card, listing) {
+        const badge = document.createElement("span");
+        badge.className = "listing-status";
+        badge.dataset.opens = listing.opens || "";
+        badge.dataset.closes = listing.closes || "";
+        badge.dataset.open24Hours = String(Boolean(listing.open24Hours));
+        badge.textContent = "";
+        card.append(badge);
+        const lat = Number(listing.latitude), lon = Number(listing.longitude);
+        const hasCoordinates = listing.latitude !== null && listing.latitude !== undefined && listing.latitude !== ""
+          && listing.longitude !== null && listing.longitude !== undefined && listing.longitude !== ""
+          && Number.isFinite(lat) && Number.isFinite(lon);
+        const destination = hasCoordinates ? `${lat},${lon}` : (listing.address || listing.district || "");
+        const actions = document.createElement("div");
+        actions.className = "listing-actions";
+        const yandex = document.createElement("a");
+        yandex.className = "button gold";
+        yandex.href = `https://yandex.com/maps/?rtext=~${encodeURIComponent(destination)}&rtt=auto`;
+        yandex.target = "_blank";
+        yandex.rel = "noopener noreferrer";
+        yandex.textContent = "🗺️ Lokatsiya / Yo'nalish";
+        const google = document.createElement("a");
+        google.className = "button";
+        google.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+        google.target = "_blank";
+        google.rel = "noopener noreferrer";
+        google.textContent = "Google Maps";
+        actions.append(yandex,google);
+        card.append(actions);
+      }
+      function refreshListingStatuses() {
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        $$(".listing-status").forEach(badge => {
+          const open24Hours = badge.dataset.open24Hours === "true";
+          const opens = badge.dataset.opens;
+          const closes = badge.dataset.closes;
+          let isOpen = open24Hours;
+          if (!open24Hours && /^\d{2}:\d{2}$/.test(opens) && /^\d{2}:\d{2}$/.test(closes)) {
+            const toMinutes = time => Number(time.slice(0,2)) * 60 + Number(time.slice(3,5));
+            const opening = toMinutes(opens), closing = toMinutes(closes);
+            isOpen = opening < closing
+              ? currentMinutes >= opening && currentMinutes < closing
+              : opening > closing && (currentMinutes >= opening || currentMinutes < closing);
+          }
+          badge.classList.toggle("open", isOpen);
+          badge.classList.toggle("closed", !isOpen);
+          badge.textContent = isOpen ? "🟢 Hozir ochiq" : "🔴 Hozir yopiq";
+        });
+      }
+      function bindListingLocation(buttonId, formId, statusId) {
+        const button = $(`#${buttonId}`), form = $(`#${formId}`);
+        button.addEventListener("click", () => {
+          const status = $(`#${statusId}`);
+          if (!navigator.geolocation) {
+            showStatus(status, "Brauzer GPS'ni qo'llamaydi. Koordinatalarni qo'lda kiriting yoki manzilni to'ldiring.", "error");
+            return;
+          }
+          showStatus(status, "GPS nuqtasi aniqlanmoqda...");
+          navigator.geolocation.getCurrentPosition(position => {
+            form.elements.latitude.value = String(position.coords.latitude);
+            form.elements.longitude.value = String(position.coords.longitude);
+            showStatus(status, `GPS nuqta belgilandi: ${position.coords.latitude.toFixed(7)}, ${position.coords.longitude.toFixed(7)}.`, "success");
+          }, error => {
+            const messages = {1:"Joylashuv ruxsati berilmadi.",2:"GPS joylashuvi aniqlanmadi.",3:"GPS so'rovi vaqti tugadi."};
+            showStatus(status, `${messages[error.code] || "GPS joylashuvi aniqlanmadi."} Koordinatalarni qo'lda kiriting yoki manzilni to'ldiring.`, "error");
+          }, {enableHighAccuracy:true,timeout:12000,maximumAge:0});
+        });
+      }
+      function bindWorkingHours(formId) {
+        const form = $(`#${formId}`);
+        const allDay = form.elements.open24Hours;
+        const update = () => {
+          ["opens","closes"].forEach(name => {
+            form.elements[name].disabled = allDay.checked;
+            form.elements[name].required = !allDay.checked;
+          });
+        };
+        allDay.addEventListener("change", update);
+        update();
+      }
       function populateDistricts() {
         $$("select").filter(select => /district/i.test(select.id)).forEach(select => {
           const placeholder = select.id === "auto-filter-district" ? "Barcha hududlar" : "Tumanni tanlang";
@@ -455,6 +606,10 @@
         });
       }
       populateDistricts();
+      bindListingLocation("pharmacy-location-button","pharmacy-form","pharmacy-location-status");
+      bindListingLocation("post-location-button","post-form","post-location-status");
+      bindWorkingHours("pharmacy-form");
+      bindWorkingHours("post-form");
       function updateAutoVehicles() {
         const category = $("#auto-category").value;
         const vehicle = $("#auto-vehicle");
@@ -474,7 +629,7 @@
           heading.textContent = post.title;
           const detail = document.createElement("p");
           detail.className = "muted";
-          detail.textContent = `${post.district} · ${post.owner}${post.description ? ` · ${post.description}` : ""}`;
+          detail.textContent = `${MARKET_CATEGORY_LABELS[post.category] || "Do'kon"} · ${post.district}${post.address ? ` · ${post.address}` : ""} · ${post.owner}${post.description ? ` · ${post.description}` : ""}`;
           card.append(heading,detail);
           if (post.video) {
             const video = document.createElement("video");
@@ -489,6 +644,7 @@
             photo.alt = index === 0 ? "Do'kon tashqi ko'rinishi" : "Do'kon ichki ko'rinishi";
             card.append(photo);
           });
+          addShopActions(card,post);
           feed.append(card);
         });
         load(STORAGE.pharmacies).forEach(pharmacy => {
@@ -497,8 +653,9 @@
           const heading = document.createElement("h3");
           heading.textContent = `${pharmacy.medicine} · ${pharmacy.name}`;
           const detail = document.createElement("p");
-          detail.textContent = `${pharmacy.district} · ${Number(pharmacy.price).toLocaleString("uz-UZ")} so'm · Kuryer ${Number(pharmacy.courierFee).toLocaleString("uz-UZ")} so'm`;
+          detail.textContent = `${pharmacy.district}${pharmacy.address ? ` · ${pharmacy.address}` : ""} · ${Number(pharmacy.price).toLocaleString("uz-UZ")} so'm · Kuryer ${Number(pharmacy.courierFee).toLocaleString("uz-UZ")} so'm`;
           card.append(heading,detail);
+          addShopActions(card,pharmacy);
           feed.append(card);
         });
         load(STORAGE.halls).forEach(hall => {
@@ -511,6 +668,35 @@
           card.append(heading,detail);
           feed.append(card);
         });
+        refreshListingStatuses();
+      }
+      function renderMarket() {
+        const results = $("#market-results"), status = $("#market-status");
+        results.replaceChildren();
+        const selected = $(".category-pill[aria-pressed=true]");
+        const category = selected ? selected.dataset.marketCategory : "";
+        const listings = [
+          ...load(STORAGE.posts).map(item => ({...item,category:item.category || "other",kind:"shop"})),
+          ...load(STORAGE.pharmacies).map(item => ({...item,category:"pharmacy",kind:"pharmacy"}))
+        ].filter(item => !category || item.category === category);
+        if (!listings.length) {
+          showStatus(status, "Bu kategoriyada hozircha e'lon yo'q. Profil bo'limida do'kon yoki dorixona ma'lumotini qo'shing.");
+          return;
+        }
+        hideStatus(status);
+        listings.forEach(item => {
+          const card = document.createElement("article");
+          card.className = "result";
+          const title = document.createElement("h3");
+          title.textContent = item.kind === "pharmacy" ? item.name : item.title;
+          const detail = document.createElement("p");
+          detail.className = "muted";
+          detail.textContent = `${MARKET_CATEGORY_LABELS[item.category] || "Do'kon"} · ${item.district}${item.address ? ` · ${item.address}` : ""}${item.kind === "pharmacy" ? ` · ${item.medicine}: ${Number(item.price).toLocaleString("uz-UZ")} so'm · Kuryer ${Number(item.courierFee).toLocaleString("uz-UZ")} so'm` : item.description ? ` · ${item.description}` : ""}`;
+          card.append(title,detail);
+          addShopActions(card,item);
+          results.append(card);
+        });
+        refreshListingStatuses();
       }
       function renderAutoServices() {
         const results = $("#auto-results");
@@ -581,8 +767,11 @@
         showStatus($("#profile-status"), error instanceof Error ? error.message : "Hisob ma'lumotini saqlab bo'lmadi.", "error");
       }
       renderFeed();
+      renderMarket();
       renderAutoServices();
       refreshProfile();
+      refreshListingStatuses();
+      setInterval(refreshListingStatuses,60000);
 
       $$("[data-panel]").forEach(button => button.addEventListener("click", () => {
         $$(".tab-panel").forEach(panel => { panel.hidden = panel.id !== button.dataset.panel; });
@@ -591,6 +780,11 @@
         window.scrollTo({top:0,behavior:"smooth"});
         if (button.dataset.panel === "wedding-panel") loadHalls();
         if (button.dataset.panel === "auto-panel") renderAutoServices();
+        if (button.dataset.panel === "market-panel") renderMarket();
+      }));
+      $$(".category-pill").forEach(button => button.addEventListener("click", () => {
+        $$(".category-pill").forEach(item => item.setAttribute("aria-pressed",String(item === button)));
+        renderMarket();
       }));
       $("#auto-filter-category").addEventListener("change", renderAutoServices);
       $("#auto-filter-district").addEventListener("change", renderAutoServices);
@@ -966,8 +1160,10 @@
           const total = Number(item.price) + Number(item.courierFee);
           info.textContent = `${item.district} · Dori: ${Number(item.price).toLocaleString("uz-UZ")} so'm · Kuryer: ${Number(item.courierFee).toLocaleString("uz-UZ")} so'm · Jami: ${total.toLocaleString("uz-UZ")} so'm`;
           row.append(title,info);
+          addShopActions(row,item);
           results.append(row);
         });
+        refreshListingStatuses();
       });
 
       $("#wallet-form").addEventListener("submit", event => {
@@ -998,24 +1194,33 @@
       $("#pharmacy-form").addEventListener("submit", event => {
         event.preventDefault();
         if (!requireLogin("Dorixona ma'lumotini qo'shish uchun tizimga kiring.")) return;
-        const values = Object.fromEntries(new FormData(event.currentTarget));
-        const pharmacies = load(STORAGE.pharmacies);
-        pharmacies.push({
-          id:createId(),
-          name:String(values.name).trim(),
-          district:values.district,
-          medicine:String(values.medicine).trim(),
-          price:Number(values.price),
-          courierFee:Number(values.courierFee),
-          owner:currentUser().identity
-        });
+        const form = event.currentTarget;
         try {
+          const values = Object.fromEntries(new FormData(form));
+          const coordinates = readListingCoordinates(values);
+          const pharmacies = load(STORAGE.pharmacies);
+          pharmacies.push({
+            id:createId(),
+            name:String(values.name).trim(),
+            district:values.district,
+            address:String(values.address).trim(),
+            ...coordinates,
+            opens:values.open24Hours ? "" : values.opens,
+            closes:values.open24Hours ? "" : values.closes,
+            open24Hours:Boolean(values.open24Hours),
+            medicine:String(values.medicine).trim(),
+            price:Number(values.price),
+            courierFee:Number(values.courierFee),
+            owner:currentUser().identity
+          });
           save(STORAGE.pharmacies,pharmacies);
-          event.currentTarget.reset();
+          form.reset();
+          form.elements.open24Hours.dispatchEvent(new Event("change"));
           renderFeed();
+          renderMarket();
           showStatus($("#pharmacy-status"), "Dorixona va dori narxi ushbu brauzerda saqlandi.", "success");
-        } catch {
-          showStatus($("#pharmacy-status"), "Dorixona ma'lumotini brauzer xotirasiga saqlab bo'lmadi.", "error");
+        } catch (error) {
+          showStatus($("#pharmacy-status"), error instanceof Error ? error.message : "Dorixona ma'lumotini brauzer xotirasiga saqlab bo'lmadi.", "error");
         }
       });
       $("#auto-form").addEventListener("submit", event => {
@@ -1058,6 +1263,7 @@
         event.preventDefault();
         if (!requireLogin("Video yoki do'kon e'loni joylash uchun tizimga kiring.")) return;
         const form = event.currentTarget;
+        const values = Object.fromEntries(new FormData(form));
         const videoFile = form.elements.video.files[0];
         const exteriorFile = form.elements.exterior.files[0];
         const interiorFile = form.elements.interior.files[0];
@@ -1067,6 +1273,7 @@
         }
         let objectUrl = "";
         try {
+          const coordinates = readListingCoordinates(values);
           const [video,exterior,interior] = await Promise.all([
             videoFile ? fileDataUrl(videoFile) : "",
             exteriorFile ? fileDataUrl(exteriorFile) : "",
@@ -1075,9 +1282,15 @@
           const posts = load(STORAGE.posts);
           const post = {
             id:createId(),
-            title:$("#post-title").value.trim(),
-            description:$("#post-description").value.trim(),
-            district:$("#post-district").value,
+            category:values.category,
+            title:String(values.title).trim(),
+            description:String(values.description || "").trim(),
+            district:values.district,
+            address:String(values.address).trim(),
+            ...coordinates,
+            opens:values.open24Hours ? "" : values.opens,
+            closes:values.open24Hours ? "" : values.closes,
+            open24Hours:Boolean(values.open24Hours),
             owner:currentUser().name,
             video,
             exterior,
@@ -1093,7 +1306,9 @@
             videoObjectUrls.set(post.id,objectUrl);
           }
           renderFeed();
+          renderMarket();
           form.reset();
+          form.elements.open24Hours.dispatchEvent(new Event("change"));
           showStatus($("#post-status"), "Haqiqiy media va e'lon ushbu brauzerda saqlandi va lentaga qo'shildi. Video uchun vaqtinchalik URL.createObjectURL ishlatildi.", "success");
         } catch (error) {
           if (objectUrl) URL.revokeObjectURL(objectUrl);
