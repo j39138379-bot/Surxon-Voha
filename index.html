@@ -7,6 +7,7 @@
   <meta name="description" content="Surxondaryo uchun xizmatlar, e'lonlar va AI yordamchisi.">
   <link rel="icon" href="data:,">
   <title>SURXON VOHA</title>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0B0B0D;--panel:#151519;--panel-2:#1d1d22;--gold:#D4AF37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--green:#14804a;--red:#a83c42;--blue:#316d91;--danger:#ff7777}
     *{box-sizing:border-box}
@@ -51,6 +52,9 @@
     .socials a{flex:1;text-align:center;text-decoration:none}
     .socials .telegram{background:#1677a9;border-color:#1677a9}
     .socials .instagram{background:#a83f69;border-color:#a83f69}
+    .payment-options{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    .payment-badge{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:750}
+    .payment-badge.uzum{border-color:#7650ad;background:linear-gradient(110deg,#5d318e,#d5ae39);color:#fff}
     .result-list{display:grid;gap:10px;margin-top:12px}
     .result{padding:12px;border:1px solid var(--line);border-radius:12px;background:#111114}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
@@ -114,8 +118,8 @@
           <h2>Ilovadan foydalanish qo'llanmasi</h2>
           <p class="muted">Rasmiy qo'llanma videosi manbasi hozircha ulanmagan. Haqiqiy e'lonlar mavjud bo'lganda shu yerda ko'rinadi.</p>
           <div class="socials">
-            <a class="button telegram" href="https://t.me" target="_blank" rel="noopener noreferrer">Telegram kanal</a>
-            <a class="button instagram" href="https://instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a class="button telegram" href="https://t.me" data-app-link="tg://resolve?domain=surxon_voha_app" target="_blank" rel="noopener noreferrer">Telegram kanal</a>
+            <a class="button instagram" href="https://instagram.com" data-app-link="instagram://user?username=surxon_voha_uz" target="_blank" rel="noopener noreferrer">Instagram</a>
           </div>
           <button class="button gold" type="button" id="first-post" style="width:100%;margin-top:12px">Birinchi haqiqiy video yoki do'konni joylash · 1 oy bepul</button>
         </article>
@@ -174,11 +178,17 @@
       <section class="tab-panel" id="profile-panel" aria-labelledby="profile-title" hidden>
         <h1 id="profile-title">Profil &amp; Hamyon</h1>
         <article class="card">
-          <h2>UzCard / Humo hamyonini to'ldirish</h2>
+          <h2>UzCard / Humo / Uzum Bank hamyonini to'ldirish</h2>
           <p class="muted">Bu faqat ushbu brauzerda saqlanadigan sinov balansi; haqiqiy karta yechimi yoki pul o'tkazmasi bajarilmaydi.</p>
+          <div class="payment-options" aria-label="To'lov usullari">
+            <span class="payment-badge">UzCard</span>
+            <span class="payment-badge">Humo</span>
+            <span class="payment-badge uzum">Uzum Bank</span>
+          </div>
+          <a class="button" href="https://uzumbank.uz" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-bottom:12px">Uzum Bank'ni ochish</a>
           <p><strong>Hamyon balansi: <span id="wallet-balance">0</span> so'm</strong></p>
           <form id="wallet-form" class="stack">
-            <div class="field"><label for="wallet-method">Karta turi</label><select id="wallet-method"><option>UzCard</option><option>Humo</option></select></div>
+            <div class="field"><label for="wallet-method">To'lov usuli</label><select id="wallet-method"><option>UzCard</option><option>Humo</option><option>Uzum Bank</option></select></div>
             <div class="field"><label for="wallet-amount">Summa (so'm)</label><input id="wallet-amount" type="number" min="1000" step="1000" required></div>
             <button class="button gold" type="submit">Mahalliy balansga qo'shish</button>
           </form>
@@ -263,6 +273,7 @@
   <script>
     (() => {
       "use strict";
+      if (window.emailjs) window.emailjs.init({ publicKey: "1hYZeQ-RioW0-9FGs" });
       const districts = [
         {name:"Angor",lat:37.458,lon:67.146},{name:"Bandixon",lat:37.679,lon:66.052},
         {name:"Boysun",lat:38.208,lon:67.206},{name:"Denov",lat:38.277,lon:67.887},
@@ -393,6 +404,24 @@
       }));
       const openModal = id => { $(`#${id}`).hidden = false; document.body.style.overflow = "hidden"; };
       const closeModal = id => { $(`#${id}`).hidden = true; document.body.style.overflow = ""; };
+      let socialFallbackTimer = 0;
+      const clearSocialFallback = () => {
+        clearTimeout(socialFallbackTimer);
+        socialFallbackTimer = 0;
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) clearSocialFallback();
+      });
+      window.addEventListener("pagehide", clearSocialFallback);
+      $$(".socials a[data-app-link]").forEach(link => link.addEventListener("click", event => {
+        if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
+        event.preventDefault();
+        clearSocialFallback();
+        window.location.href = link.dataset.appLink;
+        socialFallbackTimer = setTimeout(() => {
+          window.location.href = link.href;
+        }, 1200);
+      }));
       $("#open-auth").addEventListener("click", () => openModal("auth-modal"));
       let continueToPost = false;
       $("#first-post").addEventListener("click", () => {
@@ -413,6 +442,24 @@
       let pendingOtp = "";
       let otpExpiresAt = 0;
       let currentPosition = null;
+      const startOtpCountdown = () => {
+        otpExpiresAt = Date.now() + 59000;
+        $("#otp-entry").hidden = false;
+        $("#auth-otp").value = "";
+        $("#otp-countdown").textContent = "59s";
+        clearInterval(authTimer);
+        authTimer = setInterval(() => {
+          const seconds = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000));
+          $("#otp-countdown").textContent = `${seconds}s`;
+          if (seconds === 0) {
+            clearInterval(authTimer);
+            pendingOtp = "";
+            $("#otp-entry").hidden = true;
+            hideStatus($("#otp-banner"));
+            showStatus($("#auth-status"), "Kod muddati tugadi. Yangi kod so'rang.", "error");
+          }
+        }, 200);
+      };
       $$("[data-auth]").forEach(tab => tab.addEventListener("click", () => {
         const provider = tab.dataset.auth;
         $$("[data-auth]").forEach(item => item.setAttribute("aria-selected", String(item === tab)));
@@ -433,31 +480,50 @@
       $("#auth-gender").addEventListener("change", event => {
         $("#ai-route").textContent = event.target.value === "erkak" ? "Sizga Turg'unoy AI biriktiriladi." : event.target.value === "ayol" ? "Sizga Toshtemur AI biriktiriladi." : "Jins tanlangach, sizga biriktirilgan AI ko'rsatiladi.";
       });
-      $("#auth-form").addEventListener("submit", event => {
+      $("#auth-form").addEventListener("submit", async event => {
         event.preventDefault();
         const button = $("#request-otp");
         hideStatus($("#auth-status"));
+        const provider = $("#auth-provider").value;
+        const userEmail = $("#auth-identity").value.trim();
+        const userName = $("#auth-name").value.trim();
+        if (provider === "gmail" && !/^[^\s@]+@gmail\.com$/i.test(userEmail)) {
+          showStatus($("#auth-status"), "Iltimos, haqiqiy @gmail.com manzilini kiriting.", "error");
+          return;
+        }
         pendingOtp = createOtp();
-        otpExpiresAt = Date.now() + 59000;
-        $("#otp-entry").hidden = false;
-        $("#auth-otp").value = "";
-        $("#otp-countdown").textContent = "59s";
-        const providerLabel = $("#auth-provider").value === "gmail" ? "Gmail" : "Telegram";
-        showStatus($("#otp-banner"), `MAHALLIY SINOV KODI: ${pendingOtp} · ${providerLabel}`, "otp-banner");
-        clearInterval(authTimer);
-        authTimer = setInterval(() => {
-          const seconds = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000));
-          $("#otp-countdown").textContent = `${seconds}s`;
-          if (seconds === 0) {
-            clearInterval(authTimer);
-            pendingOtp = "";
-            $("#otp-entry").hidden = true;
-            hideStatus($("#otp-banner"));
-            showStatus($("#auth-status"), "Kod muddati tugadi. Yangi kod so'rang.", "error");
+        button.disabled = true;
+        $$("[data-auth]").forEach(tab => { tab.disabled = true; });
+        button.textContent = provider === "gmail" ? "Gmail'ga yuborilmoqda..." : "Kod tayyorlanmoqda...";
+        try {
+          if (provider === "gmail") {
+            try {
+              if (!navigator.onLine) throw new Error("Internet aloqasi mavjud emas.");
+              if (!window.emailjs) throw new Error("EmailJS yuklanmadi.");
+              await window.emailjs.send("service_6t4tv07", "template_kkj2yxt", {
+                email: userEmail,
+                passcode: pendingOtp,
+                to_name: userName
+              });
+            } catch {
+              startOtpCountdown();
+              showStatus($("#otp-banner"), "Email yuborilmadi. Sinov kodidan foydalaning.", "error");
+              alert(`Email yuborilmadi. SURXON VOHA sinov tasdiqlash kodi: ${pendingOtp}`);
+              button.textContent = "Yangi kod yaratish";
+              return;
+            }
+            startOtpCountdown();
+            showStatus($("#otp-banner"), "✅ 5 xonali kod Gmail pochtangizga yuborildi! (Spam jildini ham tekshiring)", "success");
+          } else {
+            startOtpCountdown();
+            showStatus($("#otp-banner"), `MAHALLIY SINOV KODI: ${pendingOtp} · Telegram`, "otp-banner");
+            alert(`SURXON VOHA tasdiqlash kodi: ${pendingOtp}`);
           }
-        }, 200);
-        alert(`SURXON VOHA tasdiqlash kodi: ${pendingOtp}`);
-        button.textContent = "Yangi kod yaratish";
+          button.textContent = "Yangi kod yaratish";
+        } finally {
+          button.disabled = false;
+          $$("[data-auth]").forEach(tab => { tab.disabled = false; });
+        }
       });
       $("#verify-otp").addEventListener("click", () => {
         if (!$("#auth-otp").reportValidity()) return;
