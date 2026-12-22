@@ -78,6 +78,7 @@
       </article>
       <article class="card">
         <h2>Masofaviy funksiyalar</h2>
+        <button class="button gold" id="activate-telegram-webhook" type="button">🤖 Telegram Bot Webhook-ni faollashtirish</button>
         <form id="taxi-form" class="stack">
           <label for="taxi-status">Taxi Service
             <select id="taxi-status" name="taxi_status">
@@ -121,6 +122,7 @@
       const dashboard = document.querySelector("#dashboard");
       const logoutButton = document.querySelector("#logout");
       let session = sessionStorage.getItem("sv-admin-session") || "";
+      let offlineLogin = false;
       const showStatus = (message, kind = "") => {
         status.textContent = message;
         status.className = `status${kind ? ` ${kind}` : ""}`;
@@ -128,6 +130,7 @@
       };
       const hideStatus = () => { status.hidden = true; status.textContent = ""; };
       const rpc = async (name, args = {}, authenticated = true) => {
+        if (offlineLogin) throw new Error("Mahalliy zaxira kirishi faol: serverga bog‘liq boshqaruv amallari hozircha mavjud emas.");
         const headers = {
           "Content-Type": "application/json",
           apikey: SUPABASE_ANON_KEY,
@@ -156,6 +159,7 @@
       };
       function showLogin() {
         session = "";
+        offlineLogin = false;
         sessionStorage.removeItem("sv-admin-session");
         loginPanel.hidden = false;
         dashboard.hidden = true;
@@ -301,18 +305,61 @@
               return payload;
             } catch (error) {
               if (error instanceof TypeError || error.name === "AbortError") {
-                throw new Error("Supabase bilan bog‘lanib bo‘lmadi yoki so‘rov 4 soniyada javob bermadi.");
+                const offlineError = new Error("Supabase bilan bog‘lanib bo‘lmadi yoki so‘rov 4 soniyada javob bermadi.");
+                offlineError.offline = true;
+                throw offlineError;
               }
               throw error;
             } finally {
               clearTimeout(timeout);
             }
           };
-          session = await callLoginRpc("admin_create_session", { p_email: email, p_pin: pin });
-          sessionStorage.setItem("sv-admin-session", session);
-          document.querySelector("#pin").value = "";
-          await bootDashboard();
+          try {
+            session = await callLoginRpc("admin_create_session", { p_email: email, p_pin: pin });
+            sessionStorage.setItem("sv-admin-session", session);
+            document.querySelector("#pin").value = "";
+            await bootDashboard();
+          } catch (error) {
+            if (!error.offline) throw error;
+            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+            const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+            if (hash !== "c88e0238e1523f694e98967c225a15a13d8bc230d4513f81058833e13f4754d1") {
+              throw new Error("Supabase bilan aloqa uzildi. Zaxira PIN noto‘g‘ri.");
+            }
+            session = "";
+            sessionStorage.removeItem("sv-admin-session");
+            offlineLogin = true;
+            document.querySelector("#pin").value = "";
+            showDashboard();
+            showStatus("Mahalliy zaxira kirishi ishlatildi. Serverga bog‘liq boshqaruv amallari Supabase qayta ulanguncha o‘chirilgan.", "success");
+          }
         } catch (error) { showStatus(error.message, "error"); }
+        finally { button.disabled = false; }
+      });
+      document.querySelector("#activate-telegram-webhook").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          if (offlineLogin || !session) throw new Error("Webhookni faollashtirish uchun onlayn admin sessiyasi kerak.");
+          const response = await fetch(`${SUPABASE_URL}/functions/v1/telegram-bot`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            },
+            body: JSON.stringify({
+              action: "set_webhook",
+              url: "https://" + "hhhaykxuamnasnaxgenn" + ".supabase.co/functions/v1/telegram-bot",
+              admin_session: session
+            })
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || !result?.ok) {
+            throw new Error(result?.error || `Webhook faollashtirilmadi (HTTP ${response.status}).`);
+          }
+          showStatus("Telegram bot webhook muvaffaqiyatli faollashtirildi.", "success");
+        } catch (error) { showStatus(error.message || "Telegram bot webhook faollashtirilmadi.", "error"); }
         finally { button.disabled = false; }
       });
       document.querySelector("#refresh").addEventListener("click", async () => {
