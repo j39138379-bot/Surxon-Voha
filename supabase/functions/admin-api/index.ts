@@ -61,17 +61,12 @@ Deno.serve(async request => {
     if (body.action === "login") {
       const email = String(body.email || "").trim().toLowerCase();
       const pin = String(body.pin || "");
-      const forwardedFor = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
-      const ipHash = await sha256(forwardedFor);
-      const rateLimit = await fetch(`${url}/rest/v1/rpc/consume_admin_login_attempt`, {
-        method: "POST",
-        headers: restHeaders,
-        body: JSON.stringify({ p_ip_hash: ipHash })
-      });
-      if (!rateLimit.ok || !(await rateLimit.json())) return response({ error: "Too many attempts. Try again later." }, 429);
       const verified = await fetch(`${url}/rest/v1/rpc/verify_admin_login`, {
         method: "POST",
-        headers: restHeaders,
+        headers: {
+          ...restHeaders,
+          "x-forwarded-for": request.headers.get("x-forwarded-for") || "unknown"
+        },
         body: JSON.stringify({ p_email: email, p_pin: pin })
       });
       if (!verified.ok) throw new Error(`Admin verification failed (${verified.status}).`);

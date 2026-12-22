@@ -109,12 +109,12 @@
       </article>
     </section>
   </main>
-  <script src="./supabase-config.js"></script>
   <script>
     "use strict";
     (() => {
       const OWNER = "jeshonqulov555@gmail.com";
-      const config = window.SURXON_SUPABASE || {};
+      const SUPABASE_URL = "https://supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_EWZjd8_RVRTPxAU1hUUOLw_QgEsQWQ5";
       const status = document.querySelector("#status");
       const loginPanel = document.querySelector("#login-panel");
       const dashboard = document.querySelector("#dashboard");
@@ -126,19 +126,30 @@
         status.hidden = false;
       };
       const hideStatus = () => { status.hidden = true; status.textContent = ""; };
-      const api = async (action, data = {}, authenticated = true) => {
-        if (!config.url || !config.anonKey) throw new Error("Supabase sozlanmagan. supabase-config.js fayliga loyiha URL va anon key kiriting.");
-        const headers = { "Content-Type": "application/json", apikey: config.anonKey };
-        if (authenticated && session) headers["x-admin-session"] = session;
-        const result = await fetch(`${config.url.replace(/\/$/, "")}/functions/v1/admin-api`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ action, ...data })
-        });
-        const payload = await result.json().catch(() => ({}));
+      const rpc = async (name, args = {}, authenticated = true) => {
+        const headers = {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        };
+        if (authenticated) {
+          if (!session) throw new Error("Admin sessiyasi tugagan. Qayta kiring.");
+          args.p_session_token = session;
+        }
+        let result;
+        try {
+          result = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(args)
+          });
+        } catch {
+          throw new Error("Supabase bilan bog‘lanib bo‘lmadi. Internet ulanishini tekshiring.");
+        }
+        const payload = await result.json().catch(() => null);
         if (!result.ok) {
-          if (result.status === 401 && authenticated) showLogin();
-          throw new Error(payload.error || `Server xatosi (${result.status}).`);
+          if (authenticated && (result.status === 401 || payload?.code === "28000")) showLogin();
+          throw new Error(payload?.message || payload?.details || `Supabase xatosi (${result.status}).`);
         }
         return payload;
       };
@@ -156,7 +167,7 @@
       }
       const formatNumber = value => Number(value || 0).toLocaleString("uz-UZ");
       async function refreshDashboard() {
-        const result = await api("dashboard");
+        const result = await rpc("admin_dashboard");
         const labels = [
           ["users", "Foydalanuvchilar"],
           ["shops", "Do'konlar"],
@@ -179,7 +190,7 @@
         document.querySelector("#announcement").value = settings.announcement || "";
       }
       async function loadListings() {
-        const { listings } = await api("listings");
+        const listings = await rpc("admin_listings");
         const root = document.querySelector("#listings");
         root.replaceChildren();
         if (!listings.length) {
@@ -207,7 +218,10 @@
           visibility.addEventListener("click", async () => {
             visibility.disabled = true;
             try {
-              await api("listing-status", { id: item.id, status: item.status === "removed" ? "active" : "removed" });
+              await rpc("admin_listing_set_status", {
+                p_id: item.id,
+                p_status: item.status === "removed" ? "active" : "removed"
+              });
               await Promise.all([loadListings(), refreshDashboard()]);
               showStatus("E'lon holati yangilandi.", "success");
             } catch (error) { showStatus(error.message, "error"); }
@@ -220,7 +234,7 @@
           verify.addEventListener("click", async () => {
             verify.disabled = true;
             try {
-              await api("listing-update", { id: item.id, verified: !item.verified });
+              await rpc("admin_listing_set_verified", { p_id: item.id, p_verified: !item.verified });
               await Promise.all([loadListings(), refreshDashboard()]);
               showStatus("Tasdiqlash holati yangilandi.", "success");
             } catch (error) { showStatus(error.message, "error"); }
@@ -234,7 +248,7 @@
             if (!window.confirm(`"${item.title}" e'lonini butunlay o'chirasizmi?`)) return;
             remove.disabled = true;
             try {
-              await api("listing-delete", { id: item.id });
+              await rpc("admin_listing_delete", { p_id: item.id });
               await Promise.all([loadListings(), refreshDashboard()]);
               showStatus("E'lon o'chirildi.", "success");
             } catch (error) { showStatus(error.message, "error"); }
@@ -263,8 +277,7 @@
         }
         button.disabled = true;
         try {
-          const result = await api("login", { email, pin }, false);
-          session = result.session;
+          session = await rpc("admin_create_session", { p_email: email, p_pin: pin }, false);
           sessionStorage.setItem("sv-admin-session", session);
           document.querySelector("#pin").value = "";
           await bootDashboard();
@@ -282,7 +295,10 @@
       document.querySelector("#taxi-form").addEventListener("submit", async event => {
         event.preventDefault();
         try {
-          await api("settings-update", { key: "taxi_status", value: document.querySelector("#taxi-status").value });
+          await rpc("admin_setting_update", {
+            p_key: "taxi_status",
+            p_value: document.querySelector("#taxi-status").value
+          });
           showStatus("Taxi Service holati saqlandi.", "success");
         } catch (error) { showStatus(error.message, "error"); }
       });
@@ -290,7 +306,7 @@
         event.preventDefault();
         try {
           const value = document.querySelector("#announcement").value.trim();
-          await api("settings-update", { key: "announcement", value });
+          await rpc("admin_setting_update", { p_key: "announcement", p_value: value });
           showStatus(value ? "Global e'lon e'lon qilindi." : "Global e'lon olib tashlandi.", "success");
         } catch (error) { showStatus(error.message, "error"); }
       });
@@ -299,7 +315,7 @@
         const root = document.querySelector("#user-result");
         root.replaceChildren();
         try {
-          const { user } = await api("user-lookup", { personalId: document.querySelector("#personal-id").value });
+          const user = await rpc("admin_user_lookup", { p_personal_id: document.querySelector("#personal-id").value });
           if (!user) { root.textContent = "Foydalanuvchi topilmadi."; return; }
           const heading = document.createElement("p");
           heading.textContent = `${user.name || "Nomsiz foydalanuvchi"} · ID ${user.personal_id} · ${user.email || ""}`;
@@ -312,13 +328,13 @@
             adjustEvent.preventDefault();
             const amount = Number(form.querySelector("#adjust-amount").value);
             try {
-              const result = await api("user-adjust", {
-                personalId: user.personal_id,
-                field: form.querySelector("#adjust-type").value,
-                amount
+              const updated = await rpc("admin_user_adjust", {
+                p_personal_id: user.personal_id,
+                p_field: form.querySelector("#adjust-type").value,
+                p_amount: amount
               });
-              user.wallet_balance = result.user.wallet_balance;
-              user.bonus_coins = result.user.bonus_coins;
+              user.wallet_balance = updated.wallet_balance;
+              user.bonus_coins = updated.bonus_coins;
               balance.textContent = `Hamyon: ${formatNumber(user.wallet_balance)} so'm · DROP: ${formatNumber(user.bonus_coins)}`;
               showStatus("Foydalanuvchi balansi yangilandi.", "success");
             } catch (error) { showStatus(error.message, "error"); }
@@ -328,7 +344,7 @@
       });
       logoutButton.addEventListener("click", async () => {
         let failure = "";
-        try { if (session) await api("logout"); }
+        try { if (session) await rpc("admin_logout"); }
         catch (error) { failure = error.message; }
         showLogin();
         showStatus(failure || "Tizimdan chiqildi.", failure ? "error" : "success");

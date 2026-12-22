@@ -47,8 +47,25 @@ set search_path = ''
 as $$
 declare
   configured_pin text;
+  forwarded_for text;
+  client_ip text;
 begin
   if lower(btrim(coalesce(p_email, ''))) <> 'jeshonqulov555@gmail.com' or p_pin is null then
+    return false;
+  end if;
+
+  forwarded_for := coalesce(
+    nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-forwarded-for',
+    'unknown'
+  );
+  client_ip := btrim(split_part(
+    forwarded_for,
+    ',',
+    array_length(string_to_array(forwarded_for, ','), 1)
+  ));
+  if not public.consume_admin_login_attempt(
+    encode(public.digest(coalesce(nullif(client_ip, ''), 'unknown'), 'sha256'), 'hex')
+  ) then
     return false;
   end if;
 
@@ -216,3 +233,320 @@ revoke all on function public.verify_admin_login(text, text) from public, anon, 
 grant execute on function public.verify_admin_login(text, text) to service_role;
 revoke all on function public.admin_adjust_balance(char, text, bigint) from public, anon, authenticated;
 grant execute on function public.admin_adjust_balance(char, text, bigint) to service_role;
+
+create or replace function public.admin_session_valid(p_session_token text)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select p_session_token is not null and exists (
+    select 1
+    from public.admin_sessions
+    where token_hash = encode(public.digest(p_session_token, 'sha256'), 'hex')
+      and expires_at > now()
+  );
+$$;
+
+create or replace function public.admin_create_session(p_email text, p_pin text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  session_token text;
+begin
+  if not public.verify_admin_login(p_email, p_pin) then
+    raise exception 'Email or PIN is incorrect.' using errcode = '28000';
+  end if;
+
+  session_token := encode(public.gen_random_bytes(32), 'hex');
+  insert into public.admin_sessions (token_hash, expires_at)
+  values (
+    encode(public.digest(session_token, 'sha256'), 'hex'),
+    now() + interval '8 hours'
+  );
+  return session_token;
+end;
+$$;
+
+create or replace function public.admin_dashboard(p_session_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+
+  return jsonb_build_object(
+    'counts', jsonb_build_object(
+      'users', (select count(*) from public.profiles),
+      'shops', (select count(*) from public.listings where kind = 'shop' and status = 'active'),
+      'autoServices', (select count(*) from public.listings where kind = 'auto_service' and status = 'active'),
+      'bookings', (select count(*) from public.wedding_bookings),
+      'halls', (select count(*) from public.listings where kind = 'wedding_hall' and status = 'active')
+    ),
+    'settings', coalesce((
+      select jsonb_agg(jsonb_build_object('key', key, 'value', value))
+      from public.platform_settings
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+create or replace function public.admin_listings(p_session_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', id,
+      'kind', kind,
+      'title', title,
+      'owner', owner,
+      'district', district,
+      'verified', verified,
+      'status', status,
+      'created_at', created_at
+    ) order by created_at desc)
+    from public.listings
+  ), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.admin_listing_set_status(
+  p_session_token text,
+  p_id uuid,
+  p_status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_listing public.listings;
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+  if p_status not in ('active', 'removed') then
+    raise exception 'Invalid listing status.';
+  end if;
+
+  update public.listings
+  set status = p_status
+  where id = p_id
+  returning * into updated_listing;
+  if not found then
+    raise exception 'Listing not found.';
+  end if;
+
+  return jsonb_build_object('id', updated_listing.id, 'status', updated_listing.status);
+end;
+$$;
+
+create or replace function public.admin_listing_set_verified(
+  p_session_token text,
+  p_id uuid,
+  p_verified boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_listing public.listings;
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+
+  update public.listings
+  set verified = p_verified
+  where id = p_id and kind in ('shop', 'auto_service')
+  returning * into updated_listing;
+  if not found then
+    raise exception 'Listing not found or verification is unavailable.';
+  end if;
+
+  return jsonb_build_object('id', updated_listing.id, 'verified', updated_listing.verified);
+end;
+$$;
+
+create or replace function public.admin_listing_delete(p_session_token text, p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+
+  delete from public.listings where id = p_id;
+  if not found then
+    raise exception 'Listing not found.';
+  end if;
+  return true;
+end;
+$$;
+
+create or replace function public.admin_user_lookup(p_session_token text, p_personal_id char(6))
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+  if p_personal_id !~ '^[0-9]{6}$' then
+    raise exception 'Personal ID must contain six digits.';
+  end if;
+
+  return (
+    select jsonb_build_object(
+      'personal_id', personal_id,
+      'name', name,
+      'email', email,
+      'wallet_balance', wallet_balance,
+      'bonus_coins', bonus_coins
+    )
+    from public.profiles
+    where personal_id = p_personal_id
+  );
+end;
+$$;
+
+create or replace function public.admin_user_adjust(
+  p_session_token text,
+  p_personal_id char(6),
+  p_field text,
+  p_amount bigint
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_profile public.profiles;
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+  if p_personal_id !~ '^[0-9]{6}$'
+     or p_field not in ('wallet_balance', 'bonus_coins')
+     or p_amount = 0 then
+    raise exception 'Invalid balance adjustment.';
+  end if;
+
+  if p_field = 'wallet_balance' then
+    update public.profiles
+    set wallet_balance = wallet_balance + p_amount
+    where personal_id = p_personal_id and wallet_balance + p_amount >= 0
+    returning * into updated_profile;
+  else
+    update public.profiles
+    set bonus_coins = bonus_coins + p_amount
+    where personal_id = p_personal_id and bonus_coins + p_amount >= 0
+    returning * into updated_profile;
+  end if;
+  if not found then
+    raise exception 'User not found or balance cannot be negative.';
+  end if;
+
+  insert into public.balance_adjustments (personal_id, field, amount)
+  values (p_personal_id, p_field, p_amount);
+  return jsonb_build_object(
+    'personal_id', updated_profile.personal_id,
+    'wallet_balance', updated_profile.wallet_balance,
+    'bonus_coins', updated_profile.bonus_coins
+  );
+end;
+$$;
+
+create or replace function public.admin_setting_update(
+  p_session_token text,
+  p_key text,
+  p_value jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_setting public.platform_settings;
+  value_text text;
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+  value_text := p_value #>> '{}';
+  if p_key not in ('taxi_status', 'announcement')
+     or jsonb_typeof(p_value) <> 'string'
+     or (p_key = 'taxi_status' and value_text not in ('active', 'maintenance'))
+     or (p_key = 'announcement' and char_length(value_text) > 240) then
+    raise exception 'Invalid setting.';
+  end if;
+
+  insert into public.platform_settings (key, value, updated_at)
+  values (p_key, p_value, now())
+  on conflict (key) do update
+  set value = excluded.value, updated_at = excluded.updated_at
+  returning * into updated_setting;
+  return jsonb_build_object('key', updated_setting.key, 'value', updated_setting.value);
+end;
+$$;
+
+create or replace function public.admin_logout(p_session_token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.admin_sessions
+  where token_hash = encode(public.digest(coalesce(p_session_token, ''), 'sha256'), 'hex');
+  return found;
+end;
+$$;
+
+revoke all on function public.admin_session_valid(text) from public, anon, authenticated;
+revoke all on function public.admin_create_session(text, text) from public, anon, authenticated;
+revoke all on function public.admin_dashboard(text) from public, anon, authenticated;
+revoke all on function public.admin_listings(text) from public, anon, authenticated;
+revoke all on function public.admin_listing_set_status(text, uuid, text) from public, anon, authenticated;
+revoke all on function public.admin_listing_set_verified(text, uuid, boolean) from public, anon, authenticated;
+revoke all on function public.admin_listing_delete(text, uuid) from public, anon, authenticated;
+revoke all on function public.admin_user_lookup(text, char) from public, anon, authenticated;
+revoke all on function public.admin_user_adjust(text, char, text, bigint) from public, anon, authenticated;
+revoke all on function public.admin_setting_update(text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.admin_logout(text) from public, anon, authenticated;
+grant execute on function public.verify_admin_login(text, text) to anon, authenticated;
+grant execute on function public.admin_create_session(text, text) to anon, authenticated;
+grant execute on function public.admin_dashboard(text) to anon, authenticated;
+grant execute on function public.admin_listings(text) to anon, authenticated;
+grant execute on function public.admin_listing_set_status(text, uuid, text) to anon, authenticated;
+grant execute on function public.admin_listing_set_verified(text, uuid, boolean) to anon, authenticated;
+grant execute on function public.admin_listing_delete(text, uuid) to anon, authenticated;
+grant execute on function public.admin_user_lookup(text, char) to anon, authenticated;
+grant execute on function public.admin_user_adjust(text, char, text, bigint) to anon, authenticated;
+grant execute on function public.admin_setting_update(text, text, jsonb) to anon, authenticated;
+grant execute on function public.admin_logout(text) to anon, authenticated;
