@@ -366,8 +366,8 @@
       <form id="auth-form" class="stack">
         <input type="hidden" id="auth-provider" value="gmail">
         <div id="telegram-auth" class="stack" hidden>
-          <a class="button telegram" href="https://t.me" target="_blank" rel="noopener noreferrer">1. @surxon_voha_app kanaliga obuna bo‘ling</a>
-          <a class="button telegram" href="https://t.me" target="_blank" rel="noopener noreferrer">2. @SurxonVoha_rasmiy_bot dan 5 xonali kod oling</a>
+          <a class="button telegram" href="https://t.me/surxon_voha_app" target="_blank" rel="noopener noreferrer">1. @surxon_voha_app kanaliga obuna bo‘ling</a>
+          <a class="button telegram" href="https://t.me/SurxonVoha_rasmiy_bot?start=login" target="_blank" rel="noopener noreferrer">2. @SurxonVoha_rasmiy_bot dan 5 xonali kod oling</a>
         </div>
         <div class="field"><label for="auth-name">Ism</label><input id="auth-name" autocomplete="name" required></div>
         <div class="field"><label for="auth-district">Tuman</label><select id="auth-district" required></select></div>
@@ -377,8 +377,8 @@
         <button class="button gold" type="submit" id="request-otp">5 xonali kodni yuborish</button>
         <div id="otp-entry" class="stack" hidden>
           <div class="status" id="otp-countdown" role="timer">59s</div>
-          <div class="field"><label for="auth-otp">5 xonali tasdiqlash kodi</label><input id="auth-otp" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="one-time-code"></div>
-          <button class="button" type="button" id="verify-otp">Tasdiqlash va kirish</button>
+          <div class="field"><label for="auth-otp">5 xonali Telegram kodini kiriting</label><input id="auth-otp" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="one-time-code"></div>
+          <button class="button" type="button" id="verify-otp">Kod bilan kirish</button>
         </div>
         <div class="status" id="auth-status" role="status" hidden></div>
       </form>
