@@ -66,10 +66,11 @@
     .result-list{display:grid;gap:10px;margin-top:12px}
     .result{padding:12px;border:1px solid var(--line);border-radius:12px;background:#111114}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
-    .bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:rgba(15,15,18,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px)}
-    .nav-button{display:grid;justify-items:center;gap:2px;padding:7px 2px;color:var(--muted);border:0;background:transparent;border-radius:10px;font-size:10px}
+    .bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;gap:5px;background:rgba(15,15,18,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px);scrollbar-width:thin}
+    .nav-button{flex:1 0 90px;min-width:90px;display:grid;justify-items:center;gap:2px;padding:7px 2px;color:var(--muted);border:0;background:transparent;border-radius:10px;font-size:10px}
     .nav-button .icon{font-size:19px;line-height:1.1}
     .nav-button[aria-current=page]{color:var(--gold);background:#262216}
+    .taxi-status{border:1px solid #735b28;background:linear-gradient(110deg,#282115,#1b1b20);color:#f2d578;font-weight:750}
     .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
     .calendar-date{display:grid;gap:3px;align-content:start}
     .day-name{text-align:center;color:var(--muted);font-size:10px;padding:3px 0}
@@ -155,9 +156,9 @@
       </section>
 
       <section class="tab-panel" id="travel-panel" aria-labelledby="travel-title" hidden>
-        <h1 id="travel-title">GPS Taksi &amp; Dori</h1>
+        <h1 id="travel-title">GPS Masofa</h1>
         <article class="card">
-          <h2>GPS taksi hisoblagichi</h2>
+          <h2>Masofa va yo'l haqi hisoblagichi</h2>
           <p class="muted">GPS yoki tuman markazlari koordinatalaridan masofa hisoblang. Tarifingizni kiriting.</p>
           <div class="field"><label for="origin-district">GPS ishlamasa, jo'nash tumani</label><select id="origin-district" required></select></div>
           <button class="button gold" id="get-location" type="button">Joriy GPS joylashuvimni olish</button>
@@ -170,9 +171,13 @@
           <div id="fare-result" class="status" role="status" hidden></div>
           <a id="yandex-route" class="map-link" target="_blank" rel="noopener noreferrer" hidden>Yandex Maps'da yo'nalishni ochish</a>
         </article>
+      </section>
+
+      <section class="tab-panel" id="medicine-panel" aria-labelledby="medicine-title" hidden>
+        <h1 id="medicine-title">Dorixona &amp; Dori</h1>
         <article class="card">
-          <h2>Dori qidirish</h2>
-          <p class="muted">Mahalliy ro'yxatdagi dorixonalar, dori narxi va yetkazib berish jami.</p>
+          <h2>Dori qidirish va yetkazib berish</h2>
+          <p class="muted">Mahalliy dorixona egalarining e'lonlari asosida dori narxi, kuryer haqi va jami hisoblanadi.</p>
           <form id="medicine-form" class="stack">
             <div class="field"><label for="medicine-query">Dori nomi</label><input id="medicine-query" required></div>
             <div class="field"><label for="medicine-district">Tuman</label><select id="medicine-district" required></select></div>
@@ -180,6 +185,21 @@
           </form>
           <div class="status" id="medicine-status" role="status" hidden></div>
           <div class="result-list" id="medicine-results"></div>
+        </article>
+      </section>
+
+      <section class="tab-panel" id="auto-panel" aria-labelledby="auto-title" hidden>
+        <h1 id="auto-title">Avto Xizmatlar</h1>
+        <p class="muted">Surxondaryoning barcha 15 tumani va shahridagi egalar joylagan xizmatlar.</p>
+        <div class="status taxi-status" role="status">🚕 Taksi moduli alohida yangilanmoqda — tez kunda!</div>
+        <article class="card">
+          <h2>Xizmatlarni topish</h2>
+          <div class="row">
+            <div class="field"><label for="auto-filter-category">Xizmat turi</label><select id="auto-filter-category"><option value="">Barcha faol xizmatlar</option><option value="wedding">To'y kortejlari</option><option value="cargo">Yuk tashish</option><option value="special">Maxsus texnika</option><option value="bus">Mikroavtobus / Avtobus</option></select></div>
+            <div class="field"><label for="auto-filter-district">Tuman / shahar</label><select id="auto-filter-district"><option value="">Barcha hududlar</option></select></div>
+          </div>
+          <div class="status" id="auto-status" role="status" hidden></div>
+          <div class="result-list" id="auto-results"></div>
         </article>
       </section>
 
@@ -226,6 +246,25 @@
           <div class="status" id="pharmacy-status" role="status" hidden></div>
         </article>
         <article class="card">
+          <h2>Avto xizmat egasi: e'lon joylash</h2>
+          <p class="muted">O'zingizga tegishli xizmatni tanlang. E'lon hudud filtrlari bilan Avto Xizmatlar bo'limida ko'rinadi.</p>
+          <form id="auto-form" class="stack">
+            <div class="field"><label for="auto-category">Xizmat turi</label><select id="auto-category" name="category" required><option value="wedding">To'y kortejlari</option><option value="cargo">Yuk tashish</option><option value="special">Maxsus texnika</option><option value="bus">Mikroavtobus / Avtobus</option></select></div>
+            <div class="field"><label for="auto-vehicle">Transport / texnika</label><select id="auto-vehicle" name="vehicle" required></select></div>
+            <div class="field"><label for="auto-name">Xizmat yoki transport nomi</label><input id="auto-name" name="name" placeholder="Masalan: Denovdagi Malibu korteji" required></div>
+            <div class="field"><label for="auto-district">Tuman / shahar</label><select id="auto-district" name="district" required></select></div>
+            <div class="field"><label for="auto-address">Manzil / xizmat ko'rsatish hududi</label><input id="auto-address" name="address" required></div>
+            <div class="field"><label for="auto-phone">Bog'lanish telefoni</label><input id="auto-phone" name="phone" type="tel" autocomplete="tel" placeholder="+998 90 123 45 67" required></div>
+            <div class="row">
+              <div class="field"><label for="auto-hourly-price">Soatlik narx (so'm)</label><input id="auto-hourly-price" name="hourlyPrice" type="number" min="1000" step="1000" required></div>
+              <div class="field"><label for="auto-daily-price">Kunlik narx (so'm)</label><input id="auto-daily-price" name="dailyPrice" type="number" min="1000" step="1000" required></div>
+            </div>
+            <div class="field"><label for="auto-description">Qo'shimcha ma'lumot (ixtiyoriy)</label><textarea id="auto-description" name="description"></textarea></div>
+            <button class="button gold" type="submit">Avto xizmat e'lonini joylash</button>
+          </form>
+          <div class="status" id="auto-form-status" role="status" hidden></div>
+        </article>
+        <article class="card">
           <h2>Haqiqiy video yoki do'kon e'loni</h2>
           <p class="muted">Do'koningiz uchun tashqi va ichki ko'rinish rasmlarini, shuningdek videoni yuklang. Suratlarni telefon kamerasi bilan oling.</p>
           <form id="post-form" class="stack">
@@ -247,7 +286,9 @@
   <nav class="bottom-nav" aria-label="Asosiy bo'limlar">
     <button class="nav-button" type="button" data-panel="feed-panel" aria-current="page"><span class="icon">◉</span><span>Lenta &amp; AI</span></button>
     <button class="nav-button" type="button" data-panel="wedding-panel"><span class="icon">♧</span><span>To'yxona</span></button>
-    <button class="nav-button" type="button" data-panel="travel-panel"><span class="icon">⌖</span><span>GPS Taksi &amp; Dori</span></button>
+    <button class="nav-button" type="button" data-panel="travel-panel"><span class="icon">⌖</span><span>GPS Masofa</span></button>
+    <button class="nav-button" type="button" data-panel="medicine-panel"><span class="icon">✚</span><span>Dorixona &amp; Dori</span></button>
+    <button class="nav-button" type="button" data-panel="auto-panel"><span class="icon">🚘</span><span>Avto Xizmatlar</span></button>
     <button class="nav-button" type="button" data-panel="profile-panel"><span class="icon">♙</span><span>Profil &amp; Hamyon</span></button>
   </nav>
   <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish"><span class="avatar-face" id="avatar-face" aria-hidden="true">👩</span><span class="avatar-name" id="avatar-name">Turg'unoy</span></button>
@@ -302,6 +343,18 @@
         {name:"Sherobod",lat:37.667,lon:67.000},{name:"Sho'rchi",lat:37.999,lon:67.787},
         {name:"Termiz shahri",lat:37.224,lon:67.278}
       ];
+      const AUTO_VEHICLES = {
+        wedding:["Mercedes","BMW","Malibu","Tracker","Gentra"],
+        cargo:["Labo","Damas","Porter","Isuzu","KamAZ","Fura"],
+        special:["Pogruzchik / Loader","Traktor","Ekskavator","Avtokran / Crane","Manipulyator","Evakuator"],
+        bus:["Sprinter","Gazel","Tour avtobuslari"]
+      };
+      const AUTO_CATEGORY_LABELS = {
+        wedding:"To'y kortejlari",
+        cargo:"Yuk tashish",
+        special:"Maxsus texnika",
+        bus:"Mikroavtobus / Avtobus"
+      };
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
       const showStatus = (element, message, kind = "") => {
@@ -310,7 +363,7 @@
         element.hidden = false;
       };
       const hideStatus = element => { element.hidden = true; element.textContent = ""; };
-      const STORAGE = {user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies"};
+      const STORAGE = {user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies",autoServices:"surxon-auto-services"};
       const load = (key, fallback = []) => {
         try {
           const value = localStorage.getItem(key);
@@ -396,11 +449,20 @@
       const districtByName = name => districts.find(district => district.name === name);
       function populateDistricts() {
         $$("select").filter(select => /district/i.test(select.id)).forEach(select => {
-          select.replaceChildren(new Option("Tumanni tanlang", ""));
+          const placeholder = select.id === "auto-filter-district" ? "Barcha hududlar" : "Tumanni tanlang";
+          select.replaceChildren(new Option(placeholder, ""));
           districts.forEach(district => select.add(new Option(district.name, district.name)));
         });
       }
       populateDistricts();
+      function updateAutoVehicles() {
+        const category = $("#auto-category").value;
+        const vehicle = $("#auto-vehicle");
+        vehicle.replaceChildren(new Option("Transportni tanlang", ""));
+        (AUTO_VEHICLES[category] || []).forEach(name => vehicle.add(new Option(name, name)));
+      }
+      updateAutoVehicles();
+      $("#auto-category").addEventListener("change", updateAutoVehicles);
       const videoObjectUrls = new Map();
       function renderFeed() {
         const feed = $("#feed-results");
@@ -450,6 +512,54 @@
           feed.append(card);
         });
       }
+      function renderAutoServices() {
+        const results = $("#auto-results");
+        const status = $("#auto-status");
+        results.replaceChildren();
+        const category = $("#auto-filter-category").value;
+        const district = $("#auto-filter-district").value;
+        const services = load(STORAGE.autoServices).filter(service =>
+          (!category || service.category === category) && (!district || service.district === district)
+        );
+        if (!services.length) {
+          showStatus(status, "Bu tanlov bo'yicha hozircha egalar e'lon joylamagan. Profil bo'limida o'z avto xizmatingizni qo'shing.");
+          return;
+        }
+        hideStatus(status);
+        services.forEach(service => {
+          const card = document.createElement("article");
+          card.className = "result";
+          const title = document.createElement("h3");
+          title.textContent = `${service.vehicle} · ${service.name}`;
+          const detail = document.createElement("p");
+          detail.className = "muted";
+          detail.textContent = `${AUTO_CATEGORY_LABELS[service.category] || "Avto xizmat"} · ${service.district} · ${service.address} · Soatiga ${Number(service.hourlyPrice).toLocaleString("uz-UZ")} so'm · Kuniga ${Number(service.dailyPrice).toLocaleString("uz-UZ")} so'm`;
+          const owner = document.createElement("p");
+          owner.textContent = `Ega: ${service.owner} · Tel: ${service.phone}`;
+          card.append(title, detail, owner);
+          if (service.description) {
+            const description = document.createElement("p");
+            description.textContent = service.description;
+            card.append(description);
+          }
+          const contact = service.phone.trim();
+          const digits = contact.replace(/\D/g, "");
+          const phoneNumber = `${contact.startsWith("+") ? "+" : ""}${digits}`;
+          const actions = document.createElement("div");
+          actions.className = "row";
+          const call = document.createElement("a");
+          call.className = "button gold";
+          call.href = `tel:${phoneNumber}`;
+          call.textContent = "Qo'ng'iroq qilish";
+          const booking = document.createElement("a");
+          booking.className = "button";
+          booking.href = `sms:${phoneNumber}?body=${encodeURIComponent(`Assalomu alaykum, ${service.vehicle} xizmatingizni band qilmoqchiman.`)}`;
+          booking.textContent = "Band qilish";
+          actions.append(call, booking);
+          card.append(actions);
+          results.append(card);
+        });
+      }
       function refreshProfile() {
         const user = currentUser();
         $("#open-auth").textContent = user ? user.name : "Kirish / Ro'yxatdan o'tish";
@@ -471,6 +581,7 @@
         showStatus($("#profile-status"), error instanceof Error ? error.message : "Hisob ma'lumotini saqlab bo'lmadi.", "error");
       }
       renderFeed();
+      renderAutoServices();
       refreshProfile();
 
       $$("[data-panel]").forEach(button => button.addEventListener("click", () => {
@@ -479,7 +590,10 @@
         button.setAttribute("aria-current", "page");
         window.scrollTo({top:0,behavior:"smooth"});
         if (button.dataset.panel === "wedding-panel") loadHalls();
+        if (button.dataset.panel === "auto-panel") renderAutoServices();
       }));
+      $("#auto-filter-category").addEventListener("change", renderAutoServices);
+      $("#auto-filter-district").addEventListener("change", renderAutoServices);
       const openModal = id => { $(`#${id}`).hidden = false; document.body.style.overflow = "hidden"; };
       const closeModal = id => { $(`#${id}`).hidden = true; document.body.style.overflow = ""; };
       let socialFallbackTimer = 0;
@@ -902,6 +1016,42 @@
           showStatus($("#pharmacy-status"), "Dorixona va dori narxi ushbu brauzerda saqlandi.", "success");
         } catch {
           showStatus($("#pharmacy-status"), "Dorixona ma'lumotini brauzer xotirasiga saqlab bo'lmadi.", "error");
+        }
+      });
+      $("#auto-form").addEventListener("submit", event => {
+        event.preventDefault();
+        if (!requireLogin("Avto xizmat e'lonini joylash uchun tizimga kiring.")) return;
+        const form = event.currentTarget;
+        const values = Object.fromEntries(new FormData(form));
+        const phone = String(values.phone).trim();
+        const phoneDigits = phone.replace(/\D/g, "");
+        if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+          showStatus($("#auto-form-status"), "Telefon raqamini xalqaro yoki mahalliy formatda to'g'ri kiriting.", "error");
+          return;
+        }
+        const services = load(STORAGE.autoServices);
+        services.push({
+          id:createId(),
+          category:values.category,
+          vehicle:values.vehicle,
+          name:String(values.name).trim(),
+          district:values.district,
+          address:String(values.address).trim(),
+          phone,
+          hourlyPrice:Number(values.hourlyPrice),
+          dailyPrice:Number(values.dailyPrice),
+          description:String(values.description || "").trim(),
+          owner:currentUser().name,
+          createdAt:Date.now()
+        });
+        try {
+          save(STORAGE.autoServices, services);
+          form.reset();
+          updateAutoVehicles();
+          renderAutoServices();
+          showStatus($("#auto-form-status"), "Avto xizmat e'loni ushbu brauzerda saqlandi va xizmatlar ro'yxatiga qo'shildi.", "success");
+        } catch {
+          showStatus($("#auto-form-status"), "Avto xizmat e'lonini brauzer xotirasiga saqlab bo'lmadi.", "error");
         }
       });
       $("#post-form").addEventListener("submit", async event => {
