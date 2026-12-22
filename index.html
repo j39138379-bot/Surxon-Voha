@@ -98,9 +98,15 @@
     .modal-backdrop{position:fixed;z-index:20;inset:0;background:#000b;display:grid;place-items:end center;padding:12px}
     .modal-backdrop[hidden]{display:none}
     .modal{width:min(100%,560px);max-height:min(90vh,820px);overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:18px;padding:18px}
+    #auth-modal{z-index:30;place-items:center;padding:0;background:radial-gradient(ellipse at top,#2b2411 0,#111114 45%,#0b0b0d 100%)}
+    #auth-modal .modal{width:min(100%,560px);max-height:100vh;min-height:100vh;border:0;border-radius:0;background:transparent;padding:clamp(22px,6vw,48px);display:flex;flex-direction:column;justify-content:center}
+    #auth-modal .brand{font-size:clamp(22px,5vw,30px);margin-bottom:20px}
+    #auth-modal .modal-head{display:block;margin-bottom:8px}
+    #auth-modal h1{color:var(--gold);font-size:clamp(23px,5vw,30px);line-height:1.25}
+    .app[hidden],.bottom-nav[hidden],.float-ai[hidden]{display:none}
     .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
     .close{background:none;border:0;color:var(--muted);font-size:25px;padding:0 6px}
-    .auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+    .auth-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}
     .auth-tab{padding:9px 5px}
     .auth-tab[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
     .float-ai{position:fixed;z-index:9;right:15px;bottom:83px;width:66px;height:66px;border-radius:50%;border:2px solid #f4d45d;background:var(--gold);color:#171409;font-size:11px;font-weight:800;box-shadow:0 5px 24px #000b;display:grid;align-content:center;justify-items:center;gap:1px}
@@ -109,12 +115,13 @@
     .chat-log{min-height:80px;max-height:35vh;overflow:auto;display:grid;gap:8px;margin:10px 0}
     .bubble{max-width:90%;padding:9px 11px;border-radius:12px;background:#27272d;font-size:13px}
     .bubble.mine{justify-self:end;background:#3b3219}
+    [hidden]{display:none!important}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     @media(min-width:650px){.app{padding-left:24px;padding-right:24px}.modal-backdrop{place-items:center}.card{padding:20px}}
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="app" hidden>
     <header>
       <div>
         <div class="brand">SURXON VOHA</div>
@@ -233,6 +240,7 @@
           <button class="button small" id="copy-personal-id" type="button">IDni nusxalash</button>
           <p class="muted" id="bonus-details">Kirishdan so'ng boshlang'ich bonus faollashadi.</p>
           <p class="account-balance">Hamyon: <span id="wallet-balance">0</span> so'm</p>
+          <button class="button" id="logout" type="button">Chiqish (Log out)</button>
         </article>
         <article class="card">
           <h2>Hamyonni to'ldirish</h2>
@@ -336,32 +344,32 @@
     </main>
     <footer class="site-footer"><a href="./privacy.html">Maxfiylik siyosati / Privacy Policy</a></footer>
   </div>
-  <nav class="bottom-nav" aria-label="Asosiy bo'limlar">
+  <nav class="bottom-nav" aria-label="Asosiy bo'limlar" hidden>
     <button class="nav-button" type="button" data-panel="feed-panel" aria-current="page"><span class="icon">◉</span><span>Lenta &amp; AI</span></button>
     <button class="nav-button" type="button" data-panel="wedding-panel"><span class="icon">♧</span><span>To'yxona</span></button>
     <button class="nav-button" type="button" data-panel="market-panel"><span class="icon">🛍️</span><span>Market &amp; Xizmatlar</span></button>
     <button class="nav-button" type="button" data-panel="auto-panel"><span class="icon">🚘</span><span>Avto Xizmatlar</span></button>
     <button class="nav-button" type="button" data-panel="profile-panel"><span class="icon">♙</span><span>Profil &amp; Hamyon</span></button>
   </nav>
-  <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish"><span class="avatar-face" id="avatar-face" aria-hidden="true">👩</span><span class="avatar-name" id="avatar-name">Turg'unoy</span></button>
+  <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish" hidden><span class="avatar-face" id="avatar-face" aria-hidden="true">👩</span><span class="avatar-name" id="avatar-name">Turg'unoy</span></button>
 
-  <div class="modal-backdrop" id="auth-modal" hidden>
+  <div class="modal-backdrop" id="auth-modal">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <div class="modal-head"><h2 id="auth-title">Kirish / Ro'yxatdan o'tish</h2><button class="close" type="button" data-close="auth-modal" aria-label="Yopish">×</button></div>
+      <div class="brand">SURXON VOHA</div>
+      <div class="modal-head"><h1 id="auth-title">SURXON VOHA — Ro'yxatdan o'tish / Kirish</h1><p class="muted">Ilovadan foydalanish uchun ro'yxatdan o'ting yoki hisobingizga kiring.</p></div>
       <div class="auth-tabs" role="tablist" aria-label="Kirish usuli">
-        <button class="button auth-tab" type="button" role="tab" data-auth="phone" aria-selected="true">Telefon</button>
-        <button class="button auth-tab" type="button" role="tab" data-auth="gmail" aria-selected="false">Gmail</button>
+        <button class="button auth-tab" type="button" role="tab" data-auth="gmail" aria-selected="true">Gmail</button>
         <button class="button auth-tab" type="button" role="tab" data-auth="telegram" aria-selected="false">Telegram</button>
       </div>
       <div id="otp-banner" class="status" role="status" aria-live="assertive" hidden></div>
-      <div id="phone-auth"><div class="status">Telefon raqam orqali kirish vaqtinchalik ishlamayapti. Iltimos, Gmail yoki Telegram orqali kiriting.</div></div>
-      <form id="auth-form" class="stack" hidden>
+      <div id="phone-auth" hidden></div>
+      <form id="auth-form" class="stack">
         <input type="hidden" id="auth-provider" value="gmail">
         <div class="field"><label for="auth-name">Ism</label><input id="auth-name" autocomplete="name" required></div>
         <div class="field"><label for="auth-district">Tuman</label><select id="auth-district" required></select></div>
         <div class="field"><label for="auth-gender">Jins</label><select id="auth-gender" required><option value="">Tanlang</option><option value="erkak">Erkak</option><option value="ayol">Ayol</option></select></div>
         <div class="hint" id="ai-route" aria-live="polite">Jins tanlangach, sizga biriktirilgan AI ko'rsatiladi.</div>
-        <div class="field"><label id="identity-label" for="auth-identity">Gmail manzili</label><input id="auth-identity" autocomplete="email" required></div>
+        <div class="field"><label id="identity-label" for="auth-identity">Gmail manzili</label><input id="auth-identity" type="email" autocomplete="email" required></div>
         <button class="button gold" type="submit" id="request-otp">5 xonali kodni yuborish</button>
         <div id="otp-entry" class="stack" hidden>
           <div class="status" id="otp-countdown" role="timer">59s</div>
@@ -788,6 +796,15 @@
         $("#open-chat").setAttribute("aria-label", `${assistant} AI chatini ochish`);
         $("#chat-title").textContent = `${assistant} AI`;
       }
+      function updateAuthGate() {
+        const authenticated = Boolean(currentUser());
+        $(".app").hidden = !authenticated;
+        $(".bottom-nav").hidden = !authenticated;
+        $("#open-chat").hidden = !authenticated;
+        $("#auth-modal").hidden = authenticated;
+        document.body.style.overflow = authenticated ? "" : "hidden";
+        if (!authenticated) $("#auth-name").focus();
+      }
       try {
         const savedUser = currentUser();
         if (savedUser) saveAccount(savedUser);
@@ -798,10 +815,15 @@
       renderMarket();
       renderAutoServices();
       refreshProfile();
+      updateAuthGate();
       refreshListingStatuses();
       setInterval(refreshListingStatuses,60000);
 
       $$("[data-panel]").forEach(button => button.addEventListener("click", () => {
+        if (!currentUser()) {
+          updateAuthGate();
+          return;
+        }
         $$(".tab-panel").forEach(panel => { panel.hidden = panel.id !== button.dataset.panel; });
         $$("[data-panel]").forEach(item => item.removeAttribute("aria-current"));
         button.setAttribute("aria-current", "page");
@@ -817,7 +839,11 @@
       $("#auto-filter-category").addEventListener("change", renderAutoServices);
       $("#auto-filter-district").addEventListener("change", renderAutoServices);
       const openModal = id => { $(`#${id}`).hidden = false; document.body.style.overflow = "hidden"; };
-      const closeModal = id => { $(`#${id}`).hidden = true; document.body.style.overflow = ""; };
+      const closeModal = id => {
+        if (id === "auth-modal" && !currentUser()) return;
+        $(`#${id}`).hidden = true;
+        document.body.style.overflow = currentUser() ? "" : "hidden";
+      };
       let socialFallbackTimer = 0;
       const clearSocialFallback = () => {
         clearTimeout(socialFallbackTimer);
@@ -836,7 +862,14 @@
           window.location.href = link.href;
         }, 1200);
       }));
-      $("#open-auth").addEventListener("click", () => openModal("auth-modal"));
+      $("#open-auth").addEventListener("click", () => {
+        if (currentUser()) document.querySelector('[data-panel="profile-panel"]').click();
+      });
+      $("#logout").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE.user);
+        refreshProfile();
+        updateAuthGate();
+      });
       let continueToPost = false;
       $("#first-post").addEventListener("click", () => {
         if (!currentUser()) {
@@ -877,8 +910,8 @@
       $$("[data-auth]").forEach(tab => tab.addEventListener("click", () => {
         const provider = tab.dataset.auth;
         $$("[data-auth]").forEach(item => item.setAttribute("aria-selected", String(item === tab)));
-        $("#phone-auth").hidden = provider !== "phone";
-        $("#auth-form").hidden = provider === "phone";
+        $("#phone-auth").hidden = true;
+        $("#auth-form").hidden = false;
         $("#auth-provider").value = provider;
         $("#identity-label").textContent = provider === "gmail" ? "Gmail manzili" : "Telegram ID yoki @username";
         $("#auth-identity").type = provider === "gmail" ? "email" : "text";
@@ -901,6 +934,10 @@
         const provider = $("#auth-provider").value;
         const userEmail = $("#auth-identity").value.trim();
         const userName = $("#auth-name").value.trim();
+        if (provider === "telegram") {
+          showStatus($("#auth-status"), "Telegram orqali tasdiqlash hozircha ulanmagan. Iltimos, Gmail orqali davom eting.", "error");
+          return;
+        }
         if (provider === "gmail" && !/^[^\s@]+@gmail\.com$/i.test(userEmail)) {
           showStatus($("#auth-status"), "Iltimos, haqiqiy @gmail.com manzilini kiriting.", "error");
           return;
@@ -911,29 +948,21 @@
         button.textContent = provider === "gmail" ? "Gmail'ga yuborilmoqda..." : "Kod tayyorlanmoqda...";
         try {
           if (provider === "gmail") {
-            try {
-              if (!navigator.onLine) throw new Error("Internet aloqasi mavjud emas.");
-              if (!window.emailjs) throw new Error("EmailJS yuklanmadi.");
-              await window.emailjs.send("service_6t4tv07", "template_kkj2yxt", {
-                email: userEmail,
-                passcode: pendingOtp,
-                to_name: userName
-              });
-            } catch {
-              startOtpCountdown();
-              showStatus($("#otp-banner"), "Email yuborilmadi. Sinov kodidan foydalaning.", "error");
-              alert(`Email yuborilmadi. SURXON VOHA sinov tasdiqlash kodi: ${pendingOtp}`);
-              button.textContent = "Yangi kod yaratish";
-              return;
-            }
+            if (!navigator.onLine) throw new Error("Internet aloqasi mavjud emas.");
+            if (!window.emailjs) throw new Error("EmailJS yuklanmadi.");
+            await window.emailjs.send("service_6t4tv07", "template_kkj2yxt", {
+              email: userEmail,
+              passcode: pendingOtp,
+              to_name: userName
+            });
             startOtpCountdown();
             showStatus($("#otp-banner"), "✅ 5 xonali kod Gmail pochtangizga yuborildi! (Spam jildini ham tekshiring)", "success");
-          } else {
-            startOtpCountdown();
-            showStatus($("#otp-banner"), `MAHALLIY SINOV KODI: ${pendingOtp} · Telegram`, "otp-banner");
-            alert(`SURXON VOHA tasdiqlash kodi: ${pendingOtp}`);
           }
           button.textContent = "Yangi kod yaratish";
+        } catch (error) {
+          pendingOtp = "";
+          showStatus($("#auth-status"), error instanceof Error ? `Tasdiqlash kodi yuborilmadi: ${error.message}` : "Tasdiqlash kodi yuborilmadi. Qayta urinib ko'ring.", "error");
+          button.textContent = "Qayta kod yuborish";
         } finally {
           button.disabled = false;
           $$("[data-auth]").forEach(tab => { tab.disabled = false; });
@@ -969,6 +998,8 @@
         pendingOtp = "";
         hideStatus($("#otp-banner"));
         refreshProfile();
+        updateAuthGate();
+        document.querySelector('[data-panel="profile-panel"]').click();
         showStatus($("#auth-status"), `Xush kelibsiz, ${user.name}! Shaxsiy ID: ${user.personalId}. Boshlang'ich bonus: 100 000 so'm.`, "success");
         if (continueToPost) {
           continueToPost = false;
