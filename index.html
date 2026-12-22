@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0D">
   <meta name="description" content="Surxondaryo uchun xizmatlar, e'lonlar va AI yordamchisi.">
+  <link rel="icon" href="data:,">
   <title>SURXON VOHA</title>
   <style>
     :root{color-scheme:dark;--bg:#0B0B0D;--panel:#151519;--panel-2:#1d1d22;--gold:#D4AF37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--green:#14804a;--red:#a83c42;--blue:#316d91;--danger:#ff7777}
@@ -41,6 +42,7 @@
     .status.error{border:1px solid #713c42;color:#ffc1c1}
     .status.success{border:1px solid #286a47;color:#b8f1cd}
     .status[hidden]{display:none}
+    .otp-banner{background:#D4AF37;color:#15120a;border:2px solid #f3d66f;font-size:16px;font-weight:800;text-align:center;padding:15px;box-shadow:0 0 22px #d4af3744}
     .searchbar{display:flex;gap:8px}
     .searchbar input{min-width:0}
     .empty-guide{border-color:#5f5129;background:linear-gradient(145deg,#19170f,#151519 68%)}
@@ -57,8 +59,10 @@
     .nav-button .icon{font-size:19px;line-height:1.1}
     .nav-button[aria-current=page]{color:var(--gold);background:#262216}
     .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+    .calendar-date{display:grid;gap:3px;align-content:start}
     .day-name{text-align:center;color:var(--muted);font-size:10px;padding:3px 0}
-    .day{min-height:54px;padding:4px 2px;border:1px solid var(--line);border-radius:9px;color:white;font-size:11px}
+    .day{min-height:26px;padding:3px 1px;border:1px solid var(--line);border-radius:7px;color:white;font-size:9px}
+    .date-number{text-align:center;font-size:10px;color:var(--muted)}
     .day.free{background:var(--green);border-color:#2da669}
     .day.booked{background:var(--red);border-color:#cf6268}
     .day.unset{background:#24242a;color:#c5c3bb}
@@ -75,7 +79,9 @@
     .auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
     .auth-tab{padding:9px 5px}
     .auth-tab[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
-    .float-ai{position:fixed;z-index:9;right:15px;bottom:83px;width:58px;height:58px;border-radius:50%;border:2px solid #f4d45d;background:var(--gold);color:#171409;font-size:11px;font-weight:800;box-shadow:0 5px 24px #000b}
+    .float-ai{position:fixed;z-index:9;right:15px;bottom:83px;width:66px;height:66px;border-radius:50%;border:2px solid #f4d45d;background:var(--gold);color:#171409;font-size:11px;font-weight:800;box-shadow:0 5px 24px #000b;display:grid;align-content:center;justify-items:center;gap:1px}
+    .avatar-face{font-size:25px;line-height:1}
+    .avatar-name{font-size:9px;line-height:1.1;white-space:nowrap}
     .chat-log{min-height:80px;max-height:35vh;overflow:auto;display:grid;gap:8px;margin:10px 0}
     .bubble{max-width:90%;padding:9px 11px;border-radius:12px;background:#27272d;font-size:13px}
     .bubble.mine{justify-self:end;background:#3b3219}
@@ -117,7 +123,7 @@
 
       <section class="tab-panel" id="wedding-panel" aria-labelledby="wedding-title" hidden>
         <h1 id="wedding-title">To'yxona</h1>
-        <p class="muted">Keyingi 30 kun uchun to'yxona bandligi va narxlari.</p>
+        <p class="muted">Keyingi 30 kun uchun ertalabki va kechki bandlik.</p>
         <div class="legend"><span>Bo'sh</span><span class="busy">Zaynet</span></div>
         <div class="status" id="hall-status" role="status" hidden></div>
         <div id="hall-list" class="stack"></div>
@@ -127,7 +133,10 @@
             <div class="field"><label for="hall-name">To'yxona nomi</label><input id="hall-name" name="name" required></div>
             <div class="field"><label for="hall-district">Tuman</label><select id="hall-district" name="district" required></select></div>
             <div class="field"><label for="hall-address">Manzil</label><input id="hall-address" name="address" required></div>
-            <div class="field"><label for="hall-price">Narxi (so'm)</label><input id="hall-price" name="price" type="number" min="1" step="1000" required></div>
+            <div class="row">
+              <div class="field"><label for="hall-morning-price">Ertalab narxi (so'm)</label><input id="hall-morning-price" name="morningPrice" type="number" min="1000" step="1000" required></div>
+              <div class="field"><label for="hall-evening-price">Kechki narxi (so'm)</label><input id="hall-evening-price" name="eveningPrice" type="number" min="1000" step="1000" required></div>
+            </div>
             <button class="button gold" type="submit">Zalni ro'yxatdan o'tkazish</button>
           </form>
         </details>
@@ -137,15 +146,13 @@
         <h1 id="travel-title">GPS Taksi &amp; Dori</h1>
         <article class="card">
           <h2>GPS taksi hisoblagichi</h2>
-          <p class="muted">Joylashuvingiz navigator.geolocation orqali olinadi. Masofa to'g'ri chiziq bo'yicha taxminiy hisoblanadi.</p>
+          <p class="muted">GPS yoki tuman markazlari koordinatalaridan masofa hisoblang. Tarifingizni kiriting.</p>
+          <div class="field"><label for="origin-district">GPS ishlamasa, jo'nash tumani</label><select id="origin-district" required></select></div>
           <button class="button gold" id="get-location" type="button">Joriy GPS joylashuvimni olish</button>
           <div class="status" id="gps-status" role="status" hidden></div>
           <form id="fare-form" class="stack" style="margin-top:12px">
-            <div class="row">
-              <div class="field"><label for="dest-lat">Manzil kengligi (latitude)</label><input id="dest-lat" type="number" step="any" min="-90" max="90" required></div>
-              <div class="field"><label for="dest-lon">Manzil uzunligi (longitude)</label><input id="dest-lon" type="number" step="any" min="-180" max="180" required></div>
-            </div>
-            <div class="field"><label for="fare-rate">1 km narxi (so'm, taksi tarifingiz)</label><input id="fare-rate" type="number" min="1" step="100" placeholder="Tarifni kiriting" required></div>
+            <div class="field"><label for="destination-district">Manzil tumani (markaziy koordinata)</label><select id="destination-district" required></select></div>
+            <div class="field"><label for="fare-rate">1 km narxi (so'm, taksi tarifingiz)</label><input id="fare-rate" type="number" min="100" step="100" placeholder="Tarifni kiriting" required></div>
             <button class="button" type="submit">Masofa va taxminiy narx</button>
           </form>
           <div id="fare-result" class="status" role="status" hidden></div>
@@ -153,7 +160,7 @@
         </article>
         <article class="card">
           <h2>Dori qidirish</h2>
-          <p class="muted">Faqat hamkor dorixonalarning haqiqiy qoldig'i ko'rsatiladi. Yetkazib berish narxini dorixona tasdiqlaydi.</p>
+          <p class="muted">Mahalliy ro'yxatdagi dorixonalar, dori narxi va yetkazib berish jami.</p>
           <form id="medicine-form" class="stack">
             <div class="field"><label for="medicine-query">Dori nomi</label><input id="medicine-query" required></div>
             <div class="field"><label for="medicine-district">Tuman</label><select id="medicine-district" required></select></div>
@@ -168,13 +175,28 @@
         <h1 id="profile-title">Profil &amp; Hamyon</h1>
         <article class="card">
           <h2>UzCard / Humo hamyonini to'ldirish</h2>
-          <p class="muted">To'lov faqat xavfsiz to'lov provayderi orqali amalga oshiriladi.</p>
+          <p class="muted">Bu faqat ushbu brauzerda saqlanadigan sinov balansi; haqiqiy karta yechimi yoki pul o'tkazmasi bajarilmaydi.</p>
+          <p><strong>Hamyon balansi: <span id="wallet-balance">0</span> so'm</strong></p>
           <form id="wallet-form" class="stack">
             <div class="field"><label for="wallet-method">Karta turi</label><select id="wallet-method"><option>UzCard</option><option>Humo</option></select></div>
             <div class="field"><label for="wallet-amount">Summa (so'm)</label><input id="wallet-amount" type="number" min="1000" step="1000" required></div>
-            <button class="button gold" type="submit">Xavfsiz to'lovga o'tish</button>
+            <button class="button gold" type="submit">Mahalliy balansga qo'shish</button>
           </form>
           <div class="status" id="wallet-status" role="status" hidden></div>
+        </article>
+        <article class="card">
+          <h2>Dorixona va dori qo'shish</h2>
+          <form id="pharmacy-form" class="stack">
+            <div class="field"><label for="pharmacy-name">Dorixona nomi</label><input id="pharmacy-name" name="name" required></div>
+            <div class="field"><label for="pharmacy-district">Tuman</label><select id="pharmacy-district" name="district" required></select></div>
+            <div class="field"><label for="pharmacy-medicine">Dori nomi</label><input id="pharmacy-medicine" name="medicine" required></div>
+            <div class="row">
+              <div class="field"><label for="pharmacy-price">Dori narxi (so'm)</label><input id="pharmacy-price" name="price" type="number" min="1" required></div>
+              <div class="field"><label for="pharmacy-courier">Kuryer narxi (so'm)</label><input id="pharmacy-courier" name="courierFee" type="number" min="0" required></div>
+            </div>
+            <button class="button gold" type="submit">Dorixona ma'lumotini saqlash</button>
+          </form>
+          <div class="status" id="pharmacy-status" role="status" hidden></div>
         </article>
         <article class="card">
           <h2>Haqiqiy video yoki do'kon e'loni</h2>
@@ -200,7 +222,7 @@
     <button class="nav-button" type="button" data-panel="travel-panel"><span class="icon">⌖</span><span>GPS Taksi &amp; Dori</span></button>
     <button class="nav-button" type="button" data-panel="profile-panel"><span class="icon">♙</span><span>Profil &amp; Hamyon</span></button>
   </nav>
-  <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish">Turg'unoy<br>AI</button>
+  <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish"><span class="avatar-face" id="avatar-face" aria-hidden="true">👩</span><span class="avatar-name" id="avatar-name">Turg'unoy</span></button>
 
   <div class="modal-backdrop" id="auth-modal" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -210,6 +232,7 @@
         <button class="button auth-tab" type="button" role="tab" data-auth="gmail" aria-selected="false">Gmail</button>
         <button class="button auth-tab" type="button" role="tab" data-auth="telegram" aria-selected="false">Telegram</button>
       </div>
+      <div id="otp-banner" class="status" role="status" aria-live="assertive" hidden></div>
       <div id="phone-auth"><div class="status">Telefon raqam orqali kirish vaqtinchalik ishlamayapti. Iltimos, Gmail yoki Telegram orqali kiriting.</div></div>
       <form id="auth-form" class="stack" hidden>
         <input type="hidden" id="auth-provider" value="gmail">
@@ -231,7 +254,7 @@
   <div class="modal-backdrop" id="chat-modal" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
       <div class="modal-head"><h2 id="chat-title">Turg'unoy AI</h2><button class="close" type="button" data-close="chat-modal" aria-label="Yopish">×</button></div>
-      <p class="muted">AI chat xizmati serverga ulangandan so'ng ishlaydi.</p>
+      <p class="muted">Mahalliy yordamchi: qidiruv foydalanuvchilar qo'shgan e'lonlar, dori va to'yxonalardan javob izlaydi.</p>
       <div class="chat-log" id="chat-log" aria-live="polite"></div>
       <form class="searchbar" id="chat-form"><label class="sr-only" for="chat-message">Xabar</label><input id="chat-message" placeholder="Xabaringiz..." required><button class="button gold">Yuborish</button></form>
       <div class="status" id="chat-status" role="status" hidden></div>
@@ -240,7 +263,16 @@
   <script>
     (() => {
       "use strict";
-      const districts = ["Angor", "Bandixon", "Boysun", "Denov", "Jarqo'rg'on", "Qiziriq", "Qumqo'rg'on", "Muzrabot", "Oltinsoy", "Sariosiyo", "Termiz tumani", "Uzun", "Sherobod", "Sho'rchi", "Termiz shahri"];
+      const districts = [
+        {name:"Angor",lat:37.458,lon:67.146},{name:"Bandixon",lat:37.679,lon:66.052},
+        {name:"Boysun",lat:38.208,lon:67.206},{name:"Denov",lat:38.277,lon:67.887},
+        {name:"Jarqo'rg'on",lat:37.505,lon:67.423},{name:"Qiziriq",lat:37.650,lon:67.230},
+        {name:"Qumqo'rg'on",lat:37.829,lon:67.578},{name:"Muzrabot",lat:37.563,lon:66.918},
+        {name:"Oltinsoy",lat:38.174,lon:67.572},{name:"Sariosiyo",lat:38.463,lon:67.791},
+        {name:"Termiz tumani",lat:37.250,lon:67.280},{name:"Uzun",lat:38.155,lon:68.044},
+        {name:"Sherobod",lat:37.667,lon:67.000},{name:"Sho'rchi",lat:37.999,lon:67.787},
+        {name:"Termiz shahri",lat:37.224,lon:67.278}
+      ];
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
       const showStatus = (element, message, kind = "") => {
@@ -249,31 +281,108 @@
         element.hidden = false;
       };
       const hideStatus = element => { element.hidden = true; element.textContent = ""; };
-      const errorText = error => error instanceof Error ? error.message : "So'rov bajarilmadi.";
-      async function api(path, options = {}) {
-        let response;
+      const STORAGE = {user:"surxon-user",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies",wallet:"surxon-wallet"};
+      const load = (key, fallback = []) => {
         try {
-          response = await fetch(`/api${path}`, options);
+          const value = localStorage.getItem(key);
+          return value === null ? fallback : JSON.parse(value);
         } catch {
-          throw new Error("Xizmat serveriga ulanib bo'lmadi. Backend API hali sozlanmagan bo'lishi mumkin.");
+          const status = $("#profile-status");
+          if (status) showStatus(status, "Brauzer xotirasidagi ma'lumotni o'qib bo'lmadi. Sayt xotirasi sozlamalarini tekshiring.", "error");
+          return fallback;
         }
-        const type = response.headers.get("content-type") || "";
-        const body = type.includes("application/json") ? await response.json() : await response.text();
-        if (!response.ok) {
-          const message = body && typeof body === "object" && body.message ? body.message : `Server xatosi (${response.status}).`;
-          throw new Error(message);
-        }
-        return body;
-      }
-      const jsonOptions = data => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+      };
+      const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+      const createId = () => `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+      const createOtp = () => {
+        if (!window.crypto || !window.crypto.getRandomValues) return String(Math.floor(10000 + Math.random() * 90000));
+        const values = new Uint32Array(1);
+        const limit = Math.floor(4294967296 / 90000) * 90000;
+        do { window.crypto.getRandomValues(values); } while (values[0] >= limit);
+        return String(10000 + values[0] % 90000);
+      };
+      const currentUser = () => load(STORAGE.user, null);
+      const requireLogin = message => {
+        if (currentUser()) return true;
+        showStatus($("#profile-status"), message || "Bu amal uchun avval Gmail yoki Telegram orqali kiring.", "error");
+        openModal("auth-modal");
+        return false;
+      };
+      const fileDataUrl = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error(`${file.name}: faylni o'qib bo'lmadi.`));
+        reader.readAsDataURL(file);
+      });
+      const districtByName = name => districts.find(district => district.name === name);
       function populateDistricts() {
         $$("select").filter(select => /district/i.test(select.id)).forEach(select => {
-          const first = select.id === "medicine-district" ? "Tumanni tanlang" : "Tumanni tanlang";
-          select.replaceChildren(new Option(first, ""));
-          districts.forEach(district => select.add(new Option(district, district)));
+          select.replaceChildren(new Option("Tumanni tanlang", ""));
+          districts.forEach(district => select.add(new Option(district.name, district.name)));
         });
       }
       populateDistricts();
+      const videoObjectUrls = new Map();
+      function renderFeed() {
+        const feed = $("#feed-results");
+        feed.replaceChildren();
+        load(STORAGE.posts).forEach(post => {
+          const card = document.createElement("article");
+          card.className = "result";
+          const heading = document.createElement("h3");
+          heading.textContent = post.title;
+          const detail = document.createElement("p");
+          detail.className = "muted";
+          detail.textContent = `${post.district} · ${post.owner}${post.description ? ` · ${post.description}` : ""}`;
+          card.append(heading,detail);
+          if (post.video) {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.playsInline = true;
+            video.src = videoObjectUrls.get(post.id) || post.video;
+            card.append(video);
+          }
+          [post.exterior,post.interior].filter(Boolean).forEach((image,index) => {
+            const photo = document.createElement("img");
+            photo.src = image;
+            photo.alt = index === 0 ? "Do'kon tashqi ko'rinishi" : "Do'kon ichki ko'rinishi";
+            card.append(photo);
+          });
+          feed.append(card);
+        });
+        load(STORAGE.pharmacies).forEach(pharmacy => {
+          const card = document.createElement("article");
+          card.className = "result";
+          const heading = document.createElement("h3");
+          heading.textContent = `${pharmacy.medicine} · ${pharmacy.name}`;
+          const detail = document.createElement("p");
+          detail.textContent = `${pharmacy.district} · ${Number(pharmacy.price).toLocaleString("uz-UZ")} so'm · Kuryer ${Number(pharmacy.courierFee).toLocaleString("uz-UZ")} so'm`;
+          card.append(heading,detail);
+          feed.append(card);
+        });
+        load(STORAGE.halls).forEach(hall => {
+          const card = document.createElement("article");
+          card.className = "result";
+          const heading = document.createElement("h3");
+          heading.textContent = `To'yxona: ${hall.name}`;
+          const detail = document.createElement("p");
+          detail.textContent = `${hall.district} · Ertalab ${Number(hall.morningPrice).toLocaleString("uz-UZ")} so'm · Kechki ${Number(hall.eveningPrice).toLocaleString("uz-UZ")} so'm`;
+          card.append(heading,detail);
+          feed.append(card);
+        });
+      }
+      function refreshProfile() {
+        const user = currentUser();
+        $("#open-auth").textContent = user ? user.name : "Kirish / Ro'yxatdan o'tish";
+        $("#wallet-balance").textContent = Number(load(STORAGE.wallet, 0)).toLocaleString("uz-UZ");
+        const assistant = user ? user.assistant : "Turg'unoy";
+        $("#avatar-name").textContent = assistant;
+        $("#avatar-face").textContent = assistant === "Toshtemur" ? "👨" : "👩";
+        $("#open-chat").setAttribute("aria-label", `${assistant} AI chatini ochish`);
+        $("#chat-title").textContent = `${assistant} AI`;
+      }
+      renderFeed();
+      refreshProfile();
 
       $$("[data-panel]").forEach(button => button.addEventListener("click", () => {
         $$(".tab-panel").forEach(panel => { panel.hidden = panel.id !== button.dataset.panel; });
@@ -285,13 +394,24 @@
       const openModal = id => { $(`#${id}`).hidden = false; document.body.style.overflow = "hidden"; };
       const closeModal = id => { $(`#${id}`).hidden = true; document.body.style.overflow = ""; };
       $("#open-auth").addEventListener("click", () => openModal("auth-modal"));
-      $("#first-post").addEventListener("click", () => { closeModal("auth-modal"); document.querySelector('[data-panel="profile-panel"]').click(); $("#post-title").focus(); });
+      let continueToPost = false;
+      $("#first-post").addEventListener("click", () => {
+        if (!currentUser()) {
+          continueToPost = true;
+          openModal("auth-modal");
+          return;
+        }
+        document.querySelector('[data-panel="profile-panel"]').click();
+        $("#post-title").focus();
+      });
       $("#open-chat").addEventListener("click", () => openModal("chat-modal"));
       $$("[data-close]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.close)));
       $$(".modal-backdrop").forEach(backdrop => backdrop.addEventListener("click", event => { if (event.target === backdrop) closeModal(backdrop.id); }));
       document.addEventListener("keydown", event => { if (event.key === "Escape") $$(".modal-backdrop:not([hidden])").forEach(modal => closeModal(modal.id)); });
 
       let authTimer = 0;
+      let pendingOtp = "";
+      let otpExpiresAt = 0;
       let currentPosition = null;
       $$("[data-auth]").forEach(tab => tab.addEventListener("click", () => {
         const provider = tab.dataset.auth;
@@ -305,87 +425,104 @@
         $("#auth-identity").placeholder = provider === "gmail" ? "name@gmail.com" : "@username";
         $("#auth-identity").required = true;
         clearInterval(authTimer);
+        pendingOtp = "";
         $("#otp-entry").hidden = true;
+        hideStatus($("#otp-banner"));
         hideStatus($("#auth-status"));
       }));
       $("#auth-gender").addEventListener("change", event => {
         $("#ai-route").textContent = event.target.value === "erkak" ? "Sizga Turg'unoy AI biriktiriladi." : event.target.value === "ayol" ? "Sizga Toshtemur AI biriktiriladi." : "Jins tanlangach, sizga biriktirilgan AI ko'rsatiladi.";
       });
-      $("#auth-form").addEventListener("submit", async event => {
+      $("#auth-form").addEventListener("submit", event => {
         event.preventDefault();
         const button = $("#request-otp");
-        button.disabled = true;
         hideStatus($("#auth-status"));
-        try {
-          await api("/auth/request-otp", jsonOptions({
-            name:$("#auth-name").value.trim(),
-            district:$("#auth-district").value,
-            gender:$("#auth-gender").value,
-            provider:$("#auth-provider").value,
-            identity:$("#auth-identity").value.trim(),
-            ttlSeconds:59
-          }));
-          $("#otp-entry").hidden = false;
-          let seconds = 59;
+        pendingOtp = createOtp();
+        otpExpiresAt = Date.now() + 59000;
+        $("#otp-entry").hidden = false;
+        $("#auth-otp").value = "";
+        $("#otp-countdown").textContent = "59s";
+        const providerLabel = $("#auth-provider").value === "gmail" ? "Gmail" : "Telegram";
+        showStatus($("#otp-banner"), `MAHALLIY SINOV KODI: ${pendingOtp} · ${providerLabel}`, "otp-banner");
+        clearInterval(authTimer);
+        authTimer = setInterval(() => {
+          const seconds = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000));
           $("#otp-countdown").textContent = `${seconds}s`;
-          clearInterval(authTimer);
-          authTimer = setInterval(() => {
-            seconds -= 1;
-            $("#otp-countdown").textContent = `${seconds}s`;
-            if (seconds <= 0) {
-              clearInterval(authTimer);
-              showStatus($("#auth-status"), "Kod muddati tugadi. Yangi kod so'rang.", "error");
-              $("#otp-entry").hidden = true;
-            }
-          }, 1000);
-          showStatus($("#auth-status"), "Tasdiqlash kodi so'rovi qabul qilindi. Kod Gmail yoki Telegram orqali yetkaziladi.", "success");
-        } catch (error) {
-          showStatus($("#auth-status"), errorText(error), "error");
-        } finally {
-          button.disabled = false;
-        }
+          if (seconds === 0) {
+            clearInterval(authTimer);
+            pendingOtp = "";
+            $("#otp-entry").hidden = true;
+            hideStatus($("#otp-banner"));
+            showStatus($("#auth-status"), "Kod muddati tugadi. Yangi kod so'rang.", "error");
+          }
+        }, 200);
+        alert(`SURXON VOHA tasdiqlash kodi: ${pendingOtp}`);
+        button.textContent = "Yangi kod yaratish";
       });
-      $("#verify-otp").addEventListener("click", async () => {
+      $("#verify-otp").addEventListener("click", () => {
         if (!$("#auth-otp").reportValidity()) return;
-        try {
-          const result = await api("/auth/verify-otp", jsonOptions({
-            provider:$("#auth-provider").value,
-            identity:$("#auth-identity").value.trim(),
-            code:$("#auth-otp").value
-          }));
+        if (!pendingOtp || Date.now() >= otpExpiresAt) {
+          pendingOtp = "";
           clearInterval(authTimer);
-          const displayName = result && result.user && result.user.name ? result.user.name : $("#auth-name").value.trim();
-          $("#open-auth").textContent = displayName || "Profil";
-          showStatus($("#auth-status"), "Hisob tasdiqlandi.", "success");
-          setTimeout(() => closeModal("auth-modal"), 700);
-        } catch (error) {
-          showStatus($("#auth-status"), errorText(error), "error");
+          showStatus($("#auth-status"), "Kod muddati tugagan. Yangi kod yarating.", "error");
+          return;
         }
+        if ($("#auth-otp").value !== pendingOtp) {
+          showStatus($("#auth-status"), "Kod noto'g'ri. 5 xonali kodni qayta tekshiring.", "error");
+          return;
+        }
+        const user = {
+          name:$("#auth-name").value.trim(),
+          district:$("#auth-district").value,
+          gender:$("#auth-gender").value,
+          assistant:$("#auth-gender").value === "erkak" ? "Turg'unoy" : "Toshtemur",
+          provider:$("#auth-provider").value,
+          identity:$("#auth-identity").value.trim()
+        };
+        try {
+          save(STORAGE.user,user);
+        } catch {
+          showStatus($("#auth-status"), "Brauzer foydalanuvchini saqlay olmadi. Xotira sozlamalarini tekshiring.", "error");
+          return;
+        }
+        clearInterval(authTimer);
+        pendingOtp = "";
+        hideStatus($("#otp-banner"));
+        refreshProfile();
+        showStatus($("#auth-status"), `Xush kelibsiz, ${user.name}! Sizga ${user.assistant} AI biriktirildi.`, "success");
+        if (continueToPost) {
+          continueToPost = false;
+          document.querySelector('[data-panel="profile-panel"]').click();
+          $("#post-title").focus();
+        }
+        setTimeout(() => closeModal("auth-modal"), 900);
       });
 
-      $("#feed-search").addEventListener("submit", async event => {
+      $("#feed-search").addEventListener("submit", event => {
         event.preventDefault();
         const status = $("#feed-status"), results = $("#feed-results");
         results.replaceChildren();
-        try {
-          const data = await api(`/search?q=${encodeURIComponent($("#feed-query").value.trim())}`);
-          const items = Array.isArray(data) ? data : data.results;
-          if (!Array.isArray(items) || items.length === 0) {
-            showStatus(status, "Haqiqiy natija topilmadi.", "");
-            return;
-          }
-          hideStatus(status);
-          items.forEach(item => {
-            const card = document.createElement("article");
-            card.className = "result";
-            const title = document.createElement("h3");
-            title.textContent = item.title || "E'lon";
-            const description = document.createElement("p");
-            description.textContent = item.description || "";
-            card.append(title, description);
-            results.append(card);
-          });
-        } catch (error) { showStatus(status, errorText(error), "error"); }
+        const query = $("#feed-query").value.trim().toLocaleLowerCase();
+        const items = [
+          ...load(STORAGE.posts).map(item => ({kind:"E'lon",title:item.title,detail:`${item.district} · ${item.description || ""}`})),
+          ...load(STORAGE.pharmacies).map(item => ({kind:"Dorixona",title:`${item.medicine} · ${item.name}`,detail:`${item.district} · ${item.price} so'm`})),
+          ...load(STORAGE.halls).map(item => ({kind:"To'yxona",title:item.name,detail:`${item.district} · Ertalab ${item.morningPrice} · Kechki ${item.eveningPrice} so'm`}))
+        ].filter(item => `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query));
+        if (!items.length) {
+          showStatus(status, "Saqlangan e'lonlardan mos natija topilmadi.");
+          return;
+        }
+        hideStatus(status);
+        items.forEach(item => {
+          const card = document.createElement("article");
+          card.className = "result";
+          const title = document.createElement("h3");
+          title.textContent = `${item.kind}: ${item.title}`;
+          const detail = document.createElement("p");
+          detail.textContent = item.detail;
+          card.append(title,detail);
+          results.append(card);
+        });
       });
 
       const dayNames = ["Du","Se","Cho","Pay","Ju","Sha","Ya"];
@@ -395,7 +532,7 @@
       function makeCalendar(hall) {
         const wrap = document.createElement("div");
         const heading = document.createElement("h3");
-        heading.textContent = `${hall.name} · ${Number(hall.price).toLocaleString("uz-UZ")} so'm`;
+        heading.textContent = `${hall.name} · Ertalab ${Number(hall.morningPrice).toLocaleString("uz-UZ")} · Kechki ${Number(hall.eveningPrice).toLocaleString("uz-UZ")} so'm`;
         const details = document.createElement("p");
         details.className = "muted";
         details.textContent = `${hall.district || ""}${hall.address ? ` · ${hall.address}` : ""}`;
@@ -421,67 +558,107 @@
           date.setHours(0,0,0,0);
           date.setDate(date.getDate()+offset);
           const dateKey = localDate(date);
-          let state = availability[dateKey] || "unset";
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = `day ${state === "free" ? "free" : state === "booked" ? "booked" : "unset"}`;
-          button.textContent = `${date.getDate()} ${state === "free" ? "Bo'sh" : state === "booked" ? "Zaynet" : "—"}`;
-          button.setAttribute("aria-label", `${dateKey}: ${state === "free" ? "Bo'sh" : state === "booked" ? "Zaynet" : "Belgilanmagan"}`);
-          button.addEventListener("click", async () => {
-            const next = state === "free" ? "booked" : "free";
-            try {
-              await api(`/halls/${encodeURIComponent(hall.id)}/availability`, jsonOptions({date:dateKey,status:next}));
-              availability[dateKey] = next;
-              state = next;
-              button.className = `day ${next}`;
-              button.textContent = `${date.getDate()} ${next === "free" ? "Bo'sh" : "Zaynet"}`;
-              button.setAttribute("aria-label", `${dateKey}: ${next === "free" ? "Bo'sh" : "Zaynet"}`);
-            } catch (error) { showStatus($("#hall-status"), errorText(error), "error"); }
+          const dateCell = document.createElement("div");
+          dateCell.className = "calendar-date";
+          const dateLabel = document.createElement("span");
+          dateLabel.className = "date-number";
+          dateLabel.textContent = date.getDate();
+          dateCell.append(dateLabel);
+          ["morning","evening"].forEach(slot => {
+            const booked = Boolean(availability[dateKey] && availability[dateKey][slot]);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `day ${booked ? "booked" : "free"}`;
+            button.textContent = `${slot === "morning" ? "Er." : "Ke."} ${booked ? "Zaynet" : "Bo'sh"}`;
+            button.setAttribute("aria-label", `${dateKey}, ${slot === "morning" ? "ertalab" : "kechqurun"}: ${booked ? "Zaynet" : "Bo'sh"}`);
+            button.disabled = booked;
+            button.addEventListener("click", () => {
+              if (!requireLogin("Joy band qilish uchun avval tizimga kiring.")) return;
+              const halls = load(STORAGE.halls);
+              const storedHall = halls.find(item => item.id === hall.id);
+              if (!storedHall) return;
+              storedHall.availability ||= {};
+              storedHall.availability[dateKey] ||= {};
+              storedHall.availability[dateKey][slot] = {user:currentUser().identity,at:Date.now()};
+              try {
+                save(STORAGE.halls,halls);
+                loadHalls();
+                renderFeed();
+                showStatus($("#hall-status"), `${dateKey} ${slot === "morning" ? "ertalabki" : "kechki"} vaqt band qilindi.`, "success");
+              } catch {
+                showStatus($("#hall-status"), "Bandlovni brauzer xotirasiga saqlab bo'lmadi.", "error");
+              }
+            });
+            dateCell.append(button);
           });
-          calendar.append(button);
+          calendar.append(dateCell);
         }
         wrap.className = "card";
         wrap.append(heading, details, calendar);
         return wrap;
       }
-      async function loadHalls() {
+      function loadHalls() {
         const list = $("#hall-list");
         list.replaceChildren();
-        try {
-          const data = await api("/halls");
-          const halls = Array.isArray(data) ? data : data.halls;
-          if (!Array.isArray(halls) || halls.length === 0) {
-            showStatus($("#hall-status"), "Hozircha ro'yxatdan o'tgan to'yxona yo'q. Egalar zalni qo'shishi mumkin.");
-            return;
-          }
-          hideStatus($("#hall-status"));
-          halls.forEach(hall => list.append(makeCalendar(hall)));
-        } catch (error) { showStatus($("#hall-status"), errorText(error), "error"); }
+        const halls = load(STORAGE.halls);
+        if (!halls.length) {
+          showStatus($("#hall-status"), "Hozircha zal qo'shilmagan. To'yxona egasi zalni ro'yxatdan o'tkazishi mumkin.");
+          return;
+        }
+        hideStatus($("#hall-status"));
+        halls.forEach(hall => list.append(makeCalendar(hall)));
       }
-      $("#hall-form").addEventListener("submit", async event => {
+      $("#hall-form").addEventListener("submit", event => {
         event.preventDefault();
+        if (!requireLogin("Zal qo'shish uchun tizimga kiring.")) return;
         const form = event.currentTarget;
+        const values = Object.fromEntries(new FormData(form));
+        const halls = load(STORAGE.halls);
+        halls.push({
+          id:createId(),
+          name:String(values.name).trim(),
+          district:values.district,
+          address:String(values.address).trim(),
+          morningPrice:Number(values.morningPrice),
+          eveningPrice:Number(values.eveningPrice),
+          owner:currentUser().identity,
+          availability:{}
+        });
         try {
-          await api("/halls", jsonOptions(Object.fromEntries(new FormData(form))));
+          save(STORAGE.halls,halls);
           form.reset();
-          showStatus($("#hall-status"), "To'yxona serverga yuborildi.", "success");
+          showStatus($("#hall-status"), "To'yxona va narxlar ushbu brauzerda saqlandi.", "success");
           loadHalls();
-        } catch (error) { showStatus($("#hall-status"), errorText(error), "error"); }
+          renderFeed();
+        } catch {
+          showStatus($("#hall-status"), "Zalni brauzer xotirasiga saqlab bo'lmadi.", "error");
+        }
       });
 
       $("#get-location").addEventListener("click", () => {
         const status = $("#gps-status");
+        const useDistrictFallback = () => {
+          const district = districtByName($("#origin-district").value);
+          if (!district) {
+            showStatus(status, "GPS ishlamasa, avval jo'nash tumanini tanlang.", "error");
+            return;
+          }
+          currentPosition = {latitude:district.lat,longitude:district.lon};
+          showStatus(status, `${district.name} tumani markaziy koordinatasi ishlatildi: ${district.lat}, ${district.lon}.`);
+        };
         if (!navigator.geolocation) {
-          showStatus(status, "Ushbu brauzer GPS joylashuvini qo'llamaydi.", "error");
+          useDistrictFallback();
           return;
         }
+        currentPosition = null;
         showStatus(status, "GPS joylashuvi so'ralmoqda...");
         navigator.geolocation.getCurrentPosition(position => {
           currentPosition = {latitude:position.coords.latitude,longitude:position.coords.longitude};
           showStatus(status, `Joriy joylashuv olindi: ${currentPosition.latitude.toFixed(5)}, ${currentPosition.longitude.toFixed(5)}.`);
         }, error => {
           const messages = {1:"Joylashuv ruxsati berilmadi.",2:"GPS joylashuvi aniqlanmadi.",3:"GPS so'rovi vaqti tugadi."};
-          showStatus(status, messages[error.code] || "GPS joylashuvini olib bo'lmadi.", "error");
+          useDistrictFallback();
+          if (currentPosition) showStatus(status, `${messages[error.code] || "GPS joylashuvi aniqlanmadi."} ${$("#gps-status").textContent}`);
         }, {enableHighAccuracy:true,timeout:12000,maximumAge:0});
       });
       $("#fare-form").addEventListener("submit", event => {
@@ -491,72 +668,153 @@
           showStatus(result, "Avval joriy GPS joylashuvingizni oling.", "error");
           return;
         }
-        const destination = [Number($("#dest-lat").value),Number($("#dest-lon").value)];
+        const destinationDistrict = districtByName($("#destination-district").value);
+        if (!destinationDistrict) {
+          showStatus(result, "Borish tumanini tanlang.", "error");
+          return;
+        }
+        const destination = [destinationDistrict.lat,destinationDistrict.lon];
         const rate = Number($("#fare-rate").value);
         const rad = value => value * Math.PI / 180;
         const dLat = rad(destination[0] - currentPosition.latitude);
         const dLon = rad(destination[1] - currentPosition.longitude);
-        const a = Math.sin(dLat/2)**2 + Math.cos(rad(currentPosition.latitude))*Math.cos(rad(destination[0]))*Math.sin(dLon/2)**2;
-        const km = 6371 * 2 * Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-        showStatus(result, `To'g'ri chiziq bo'yicha taxminiy masofa: ${km.toFixed(1)} km · Taxminiy narx: ${(km*rate).toLocaleString("uz-UZ",{maximumFractionDigits:0})} so'm. Haqiqiy yo'l masofasi farq qilishi mumkin.`);
+        const a = Math.min(1,Math.max(0,Math.sin(dLat/2)**2 + Math.cos(rad(currentPosition.latitude))*Math.cos(rad(destination[0]))*Math.sin(dLon/2)**2));
+        const km = 6371.0088 * 2 * Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+        showStatus(result, `${km.toFixed(2)} km (koordinatalar orasidagi geodezik masofa) · Taxminiy yo'l haqi: ${(km*rate).toLocaleString("uz-UZ",{maximumFractionDigits:0})} so'm. Tuman markazlari koordinatalari taxminiy.`);
         route.href = `https://yandex.com/maps/?rtext=${currentPosition.latitude},${currentPosition.longitude}~${destination[0]},${destination[1]}&rtt=auto`;
         route.hidden = false;
       });
 
-      $("#medicine-form").addEventListener("submit", async event => {
+      $("#medicine-form").addEventListener("submit", event => {
         event.preventDefault();
         const status = $("#medicine-status"), results = $("#medicine-results");
         results.replaceChildren();
-        try {
-          const data = await api("/pharmacies/search", jsonOptions({medicine:$("#medicine-query").value.trim(),district:$("#medicine-district").value}));
-          const items = Array.isArray(data) ? data : data.results;
-          if (!Array.isArray(items) || items.length === 0) {
-            showStatus(status, "Hamkor dorixonalardan mos dori topilmadi.");
-            return;
-          }
-          hideStatus(status);
-          items.forEach(item => {
-            const row = document.createElement("article");
-            row.className = "result";
-            const title = document.createElement("h3");
-            title.textContent = item.medicine || item.name || "Dori";
-            const info = document.createElement("p");
-            info.textContent = `${item.pharmacy || "Dorixona"} · ${item.price ? `${Number(item.price).toLocaleString("uz-UZ")} so'm` : "Narxni aniqlashtiring"} · Yetkazish: ${item.courierFee == null ? "dorixona bilan aniqlashtiring" : `${Number(item.courierFee).toLocaleString("uz-UZ")} so'm`}`;
-            row.append(title,info);
-            results.append(row);
-          });
-        } catch (error) { showStatus(status, errorText(error), "error"); }
+        const query = $("#medicine-query").value.trim().toLocaleLowerCase();
+        const items = load(STORAGE.pharmacies).filter(item =>
+          item.district === $("#medicine-district").value &&
+          `${item.medicine} ${item.name}`.toLocaleLowerCase().includes(query)
+        );
+        if (!items.length) {
+          showStatus(status, "Bu tumanda mos dori hali saqlanmagan. Dorixona egasi profil bo'limida ma'lumot qo'shishi mumkin.");
+          return;
+        }
+        hideStatus(status);
+        items.forEach(item => {
+          const row = document.createElement("article");
+          row.className = "result";
+          const title = document.createElement("h3");
+          title.textContent = `${item.medicine} · ${item.name}`;
+          const info = document.createElement("p");
+          const total = Number(item.price) + Number(item.courierFee);
+          info.textContent = `${item.district} · Dori: ${Number(item.price).toLocaleString("uz-UZ")} so'm · Kuryer: ${Number(item.courierFee).toLocaleString("uz-UZ")} so'm · Jami: ${total.toLocaleString("uz-UZ")} so'm`;
+          row.append(title,info);
+          results.append(row);
+        });
       });
 
-      $("#wallet-form").addEventListener("submit", async event => {
+      $("#wallet-form").addEventListener("submit", event => {
         event.preventDefault();
-        try {
-          const result = await api("/wallet/topups", jsonOptions({method:$("#wallet-method").value,amount:Number($("#wallet-amount").value)}));
-          if (!result || !result.paymentUrl || !/^https:\/\//i.test(result.paymentUrl)) throw new Error("To'lov provayderidan xavfsiz havola kelmadi.");
-          showStatus($("#wallet-status"), "To'lov provayderiga yo'naltirilmoqda.", "success");
-          window.location.assign(result.paymentUrl);
-        } catch (error) { showStatus($("#wallet-status"), errorText(error), "error"); }
-      });
-      $("#post-form").addEventListener("submit", async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const data = new FormData(form);
-        const media = ["video","exterior","interior"].some(name => {
-          const file = form.elements[name].files[0];
-          return file instanceof File && file.size > 0;
-        });
-        if (!media) {
-          showStatus($("#post-status"), "Kamida bitta haqiqiy video yoki do'kon fotosuratini tanlang.", "error");
+        const amount = Number($("#wallet-amount").value);
+        if (!Number.isSafeInteger(amount) || amount < 1000) {
+          showStatus($("#wallet-status"), "Summani kamida 1 000 so'm qilib kiriting.", "error");
           return;
         }
         try {
-          await api("/posts", {method:"POST",body:data});
+          const balance = Number(load(STORAGE.wallet,0)) + amount;
+          if (!Number.isSafeInteger(balance)) throw new Error("Balans miqdori juda katta.");
+          save(STORAGE.wallet,balance);
+          refreshProfile();
+          showStatus($("#wallet-status"), `${amount.toLocaleString("uz-UZ")} so'm mahalliy sinov balansiga qo'shildi. Bu haqiqiy karta tranzaksiyasi emas.`, "success");
+        } catch (error) {
+          showStatus($("#wallet-status"), error instanceof Error ? error.message : "Balansni saqlab bo'lmadi.", "error");
+        }
+      });
+      $("#pharmacy-form").addEventListener("submit", event => {
+        event.preventDefault();
+        if (!requireLogin("Dorixona ma'lumotini qo'shish uchun tizimga kiring.")) return;
+        const values = Object.fromEntries(new FormData(event.currentTarget));
+        const pharmacies = load(STORAGE.pharmacies);
+        pharmacies.push({
+          id:createId(),
+          name:String(values.name).trim(),
+          district:values.district,
+          medicine:String(values.medicine).trim(),
+          price:Number(values.price),
+          courierFee:Number(values.courierFee),
+          owner:currentUser().identity
+        });
+        try {
+          save(STORAGE.pharmacies,pharmacies);
+          event.currentTarget.reset();
+          renderFeed();
+          showStatus($("#pharmacy-status"), "Dorixona va dori narxi ushbu brauzerda saqlandi.", "success");
+        } catch {
+          showStatus($("#pharmacy-status"), "Dorixona ma'lumotini brauzer xotirasiga saqlab bo'lmadi.", "error");
+        }
+      });
+      $("#post-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!requireLogin("Video yoki do'kon e'loni joylash uchun tizimga kiring.")) return;
+        const form = event.currentTarget;
+        const videoFile = form.elements.video.files[0];
+        const exteriorFile = form.elements.exterior.files[0];
+        const interiorFile = form.elements.interior.files[0];
+        if (![videoFile,exteriorFile,interiorFile].some(file => file instanceof File && file.size)) {
+          showStatus($("#post-status"), "Kamida bitta haqiqiy video yoki do'kon fotosuratini tanlang.", "error");
+          return;
+        }
+        let objectUrl = "";
+        try {
+          const [video,exterior,interior] = await Promise.all([
+            videoFile ? fileDataUrl(videoFile) : "",
+            exteriorFile ? fileDataUrl(exteriorFile) : "",
+            interiorFile ? fileDataUrl(interiorFile) : ""
+          ]);
+          const posts = load(STORAGE.posts);
+          const post = {
+            id:createId(),
+            title:$("#post-title").value.trim(),
+            description:$("#post-description").value.trim(),
+            district:$("#post-district").value,
+            owner:currentUser().name,
+            video,
+            exterior,
+            interior,
+            createdAt:Date.now()
+          };
+          if (JSON.stringify([...posts,post]).length > 3800000) {
+            throw new Error("Media hajmi brauzer xotirasi uchun katta. Kichikroq video yoki surat tanlang.");
+          }
+          save(STORAGE.posts,[...posts,post]);
+          if (videoFile) {
+            objectUrl = URL.createObjectURL(videoFile);
+            videoObjectUrls.set(post.id,objectUrl);
+          }
+          renderFeed();
           form.reset();
-          showStatus($("#post-status"), "E'lon moderatsiya uchun yuborildi.", "success");
-        } catch (error) { showStatus($("#post-status"), errorText(error), "error"); }
+          showStatus($("#post-status"), "Haqiqiy media va e'lon ushbu brauzerda saqlandi va lentaga qo'shildi. Video uchun vaqtinchalik URL.createObjectURL ishlatildi.", "success");
+        } catch (error) {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          showStatus($("#post-status"), error instanceof Error ? error.message : "Media saqlanmadi. Brauzer xotirasi to'lgan bo'lishi mumkin.", "error");
+        }
       });
 
-      $("#chat-form").addEventListener("submit", async event => {
+      function answerLocally(message) {
+        const query = message.toLocaleLowerCase();
+        if (/telegram|t\\.me/.test(query)) return "Telegram kanalini https://t.me manzilidan ochishingiz mumkin.";
+        if (/instagram/.test(query)) return "Instagram sahifasini https://instagram.com manzilidan ochishingiz mumkin.";
+        const terms = query.replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(term => term.length > 2 && !["bormi","qayerda","qanday","uchun","kerak","topib","ber","narxi","necha","qancha","iltimos"].includes(term));
+        const matches = text => terms.some(term => String(text).toLocaleLowerCase().includes(term));
+        const pharmacies = load(STORAGE.pharmacies).filter(item => matches(`${item.medicine} ${item.name} ${item.district}`));
+        if (pharmacies.length) return pharmacies.map(item => `${item.medicine} — ${item.name} (${item.district}): dori ${Number(item.price).toLocaleString("uz-UZ")} so'm + kuryer ${Number(item.courierFee).toLocaleString("uz-UZ")} so'm = ${(Number(item.price)+Number(item.courierFee)).toLocaleString("uz-UZ")} so'm.`).join(" ");
+        const posts = load(STORAGE.posts).filter(item => matches(`${item.title} ${item.description} ${item.district}`));
+        if (posts.length) return posts.map(item => `${item.title} — ${item.district}${item.description ? `: ${item.description}` : ""}.`).join(" ");
+        const halls = load(STORAGE.halls).filter(item => matches(`${item.name} ${item.district} ${item.address}`));
+        if (halls.length) return halls.map(item => `${item.name}, ${item.district}: ertalab ${Number(item.morningPrice).toLocaleString("uz-UZ")} so'm, kechki ${Number(item.eveningPrice).toLocaleString("uz-UZ")} so'm.`).join(" ");
+        if (/salom|assalom|hello/.test(query)) return "Assalomu alaykum! Men mahalliy yordamchiman. Saqlangan dorilar, do'kon e'lonlari va to'yxonalar haqida so'rang.";
+        return "Mahalliy saqlangan ma'lumotlardan mos javob topilmadi. Lenta, dorixona yoki to'yxona egasi qo'shgan ma'lumot nomi yoki tumanini yozib qidiring.";
+      }
+      $("#chat-form").addEventListener("submit", event => {
         event.preventDefault();
         const input = $("#chat-message"), message = input.value.trim();
         if (!message) return;
@@ -566,15 +824,12 @@
         mine.textContent = message;
         log.append(mine);
         input.value = "";
-        try {
-          const result = await api("/ai/chat", jsonOptions({assistant:"turgunoy",message}));
-          const reply = document.createElement("div");
-          reply.className = "bubble";
-          reply.textContent = result.reply || "AI javob qaytarmadi.";
-          log.append(reply);
-          hideStatus($("#chat-status"));
-          log.scrollTop = log.scrollHeight;
-        } catch (error) { showStatus($("#chat-status"), errorText(error), "error"); }
+        const reply = document.createElement("div");
+        reply.className = "bubble";
+        reply.textContent = answerLocally(message);
+        log.append(reply);
+        hideStatus($("#chat-status"));
+        log.scrollTop = log.scrollHeight;
       });
     })();
   </script>
