@@ -1009,6 +1009,8 @@
           }
           const button = $("#verify-otp");
           button.disabled = true;
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 3000);
           try {
             const config = window.SURXON_SUPABASE;
             if (!config?.url || !config?.anonKey) throw new Error("Supabase sozlamalari topilmadi.");
@@ -1019,7 +1021,8 @@
                 apikey: config.anonKey,
                 Authorization: `Bearer ${config.anonKey}`
               },
-              body: JSON.stringify({ action: "verify_otp", code })
+              body: JSON.stringify({ action: "verify_otp", code }),
+              signal: controller.signal
             });
             const result = await response.json().catch(() => null);
             if (!response.ok || !result?.ok || !result.telegram_id) {
@@ -1027,9 +1030,13 @@
             }
             telegramId = String(result.telegram_id);
           } catch (error) {
-            showStatus($("#auth-status"), error instanceof Error ? error.message : "Telegram kodi tekshirilmadi. Qayta urinib ko'ring.", "error");
+            const networkFailure = error instanceof TypeError || error?.name === "AbortError";
+            showStatus($("#auth-status"), networkFailure
+              ? "Telegram kodi tekshirilmadi: server bilan aloqa uzildi yoki 3 soniyada javob bermadi. Internetni tekshirib, qayta urinib ko'ring."
+              : error instanceof Error ? error.message : "Telegram kodi tekshirilmadi. Qayta urinib ko'ring.", "error");
             return;
           } finally {
+            clearTimeout(timeout);
             button.disabled = false;
           }
         } else {
