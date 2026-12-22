@@ -1,17 +1,11 @@
 # SV ADMIN backend setup
 
-The admin app uses Supabase Edge Functions; the service-role key and admin PIN must stay server-side.
+The admin app calls Supabase PostgREST RPCs directly. A successful login creates a random, eight-hour admin session; each read or write RPC validates its hash in the database. The browser only contains the publishable key, never the admin PIN or service-role key.
 
-1. Create a Supabase project and run `supabase-schema.sql` in its SQL editor. The copy at `supabase/schema.sql` contains the same schema.
-2. In **Database → Vault**, create a secret named `sv_admin_pin` and set its value to the owner's PIN. The `verify_admin_login` RPC reads it only on the server. Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Never put the service-role key or PIN in source code or `supabase-config.js`.
-3. Deploy the function from the repository root:
-
-   ```sh
-   supabase functions deploy admin-api --no-verify-jwt
-   ```
-
-   The function validates its own short-lived admin session. Its unauthenticated `public-settings` action only returns the public announcement and taxi status.
-4. Put the project's **Project URL** and **anon/public key** in `supabase-config.js`, then deploy the static site over HTTPS. The anon key is intended for browser use; do not use a service-role key here.
+1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor. `supabase-schema.sql` at the repository root is kept as a matching copy.
+2. In **Database → Vault**, create a secret named `sv_admin_pin` and set its value to the owner's PIN. `verify_admin_login` reads it server-side and rate-limits attempts using the request's forwarded IP.
+3. Set `SUPABASE_URL` in `admin.html` to the project's **Project URL** and `SUPABASE_ANON_KEY` to its publishable key, then deploy the static site over HTTPS. Never put a service-role key or PIN in the page.
+4. The main `index.html` still fetches public settings from the Edge Function; deploy `admin-api` if that feature is used. `admin.html` no longer depends on the function.
 5. Visit `admin.html`, sign in with the owner's email and PIN, then install **SV ADMIN** from the browser's install menu. The separate `admin-manifest.json` gives it its own app identity.
 
 ## Current data integration boundary
