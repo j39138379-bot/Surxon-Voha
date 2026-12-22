@@ -365,6 +365,10 @@
       <div id="phone-auth" hidden></div>
       <form id="auth-form" class="stack">
         <input type="hidden" id="auth-provider" value="gmail">
+        <div id="telegram-auth" class="stack" hidden>
+          <a class="button telegram" href="https://t.me" target="_blank" rel="noopener noreferrer">1. @surxon_voha_app kanaliga obuna bo‘ling</a>
+          <a class="button telegram" href="https://t.me" target="_blank" rel="noopener noreferrer">2. @SurxonVoha_rasmiy_bot dan 5 xonali kod oling</a>
+        </div>
         <div class="field"><label for="auth-name">Ism</label><input id="auth-name" autocomplete="name" required></div>
         <div class="field"><label for="auth-district">Tuman</label><select id="auth-district" required></select></div>
         <div class="field"><label for="auth-gender">Jins</label><select id="auth-gender" required><option value="">Tanlang</option><option value="erkak">Erkak</option><option value="ayol">Ayol</option></select></div>
@@ -913,11 +917,13 @@
         $("#phone-auth").hidden = true;
         $("#auth-form").hidden = false;
         $("#auth-provider").value = provider;
-        $("#identity-label").textContent = provider === "gmail" ? "Gmail manzili" : "Telegram ID yoki @username";
+        $("#telegram-auth").hidden = provider !== "telegram";
+        $("#identity-label").textContent = provider === "gmail" ? "Gmail manzili" : "Telegram @username (ixtiyoriy)";
         $("#auth-identity").type = provider === "gmail" ? "email" : "text";
         $("#auth-identity").autocomplete = provider === "gmail" ? "email" : "off";
         $("#auth-identity").placeholder = provider === "gmail" ? "name@gmail.com" : "@username";
-        $("#auth-identity").required = true;
+        $("#auth-identity").required = provider === "gmail";
+        $("#request-otp").textContent = provider === "gmail" ? "5 xonali kodni yuborish" : "Telegram kodini kiritish";
         clearInterval(authTimer);
         pendingOtp = "";
         $("#otp-entry").hidden = true;
@@ -935,7 +941,9 @@
         const userEmail = $("#auth-identity").value.trim();
         const userName = $("#auth-name").value.trim();
         if (provider === "telegram") {
-          showStatus($("#auth-status"), "Telegram orqali tasdiqlash hozircha ulanmagan. Iltimos, Gmail orqali davom eting.", "error");
+          $("#otp-entry").hidden = false;
+          $("#auth-otp").value = "";
+          showStatus($("#otp-banner"), "Botda kanal obunasini tekshirtiring va yuborilgan 5 xonali kodni kiriting.", "success");
           return;
         }
         if (provider === "gmail" && !/^[^\s@]+@gmail\.com$/i.test(userEmail)) {
@@ -968,25 +976,60 @@
           $$("[data-auth]").forEach(tab => { tab.disabled = false; });
         }
       });
-      $("#verify-otp").addEventListener("click", () => {
+      $("#verify-otp").addEventListener("click", async () => {
         if (!$("#auth-otp").reportValidity()) return;
-        if (!pendingOtp || Date.now() >= otpExpiresAt) {
-          pendingOtp = "";
-          clearInterval(authTimer);
-          showStatus($("#auth-status"), "Kod muddati tugagan. Yangi kod yarating.", "error");
-          return;
-        }
-        if ($("#auth-otp").value !== pendingOtp) {
-          showStatus($("#auth-status"), "Kod noto'g'ri. 5 xonali kodni qayta tekshiring.", "error");
-          return;
+        const provider = $("#auth-provider").value;
+        let telegramId = "";
+        if (provider === "telegram") {
+          const code = $("#auth-otp").value.trim();
+          if (!/^[0-9]{5}$/.test(code)) {
+            showStatus($("#auth-status"), "5 xonali tasdiqlash kodini kiriting.", "error");
+            return;
+          }
+          const button = $("#verify-otp");
+          button.disabled = true;
+          try {
+            const config = window.SURXON_SUPABASE;
+            if (!config?.url || !config?.anonKey) throw new Error("Supabase sozlamalari topilmadi.");
+            const response = await fetch(`${config.url}/functions/v1/telegram-bot`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: config.anonKey,
+                Authorization: `Bearer ${config.anonKey}`
+              },
+              body: JSON.stringify({ action: "verify_otp", code })
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result?.ok || !result.telegram_id) {
+              throw new Error(result?.error || "Kod noto'g'ri, ishlatilgan yoki muddati tugagan.");
+            }
+            telegramId = String(result.telegram_id);
+          } catch (error) {
+            showStatus($("#auth-status"), error instanceof Error ? error.message : "Telegram kodi tekshirilmadi. Qayta urinib ko'ring.", "error");
+            return;
+          } finally {
+            button.disabled = false;
+          }
+        } else {
+          if (!pendingOtp || Date.now() >= otpExpiresAt) {
+            pendingOtp = "";
+            clearInterval(authTimer);
+            showStatus($("#auth-status"), "Kod muddati tugagan. Yangi kod yarating.", "error");
+            return;
+          }
+          if ($("#auth-otp").value !== pendingOtp) {
+            showStatus($("#auth-status"), "Kod noto'g'ri. 5 xonali kodni qayta tekshiring.", "error");
+            return;
+          }
         }
         const user = {
           name:$("#auth-name").value.trim(),
           district:$("#auth-district").value,
           gender:$("#auth-gender").value,
           assistant:$("#auth-gender").value === "erkak" ? "Turg'unoy" : "Toshtemur",
-          provider:$("#auth-provider").value,
-          identity:$("#auth-identity").value.trim()
+          provider,
+          identity:provider === "telegram" ? telegramId : $("#auth-identity").value.trim()
         };
         try {
           Object.assign(user, saveAccount(user));
