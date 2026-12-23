@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0B0B0D"/>
-  <circle cx="256" cy="256" r="174" fill="none" stroke="#D4AF37" stroke-width="18"/>
-  <path d="M338 173c-19-20-45-31-78-31-54 0-91 29-91 72 0 35 23 54 75 66l30 7c26 6 36 13 36 25 0 15-17 24-44 24-31 0-56-11-79-34l-41 47c29 31 71 48 121 48 62 0 102-30 102-76 0-37-22-57-75-69l-31-7c-25-6-35-12-35-24 0-12 13-20 33-20 25 0 45 8 64 25z" fill="#D4AF37"/>
+  <rect width="512" height="512" rx="112" fill="#0A0B0E"/>
+  <path d="M112 224 155 268 194 176 256 248 318 176 357 268 400 224 377 340H135z" fill="#D4AF37" stroke="#F0D77A" stroke-linejoin="round" stroke-width="8"/>
+  <path d="M142 365h228v25H142z" fill="#D4AF37"/>
+  <path d="M157 408h198" fill="none" stroke="#D4AF37" stroke-linecap="round" stroke-width="5"/>
+  <circle cx="155" cy="268" r="10" fill="#FFF0AE"/>
+  <circle cx="194" cy="176" r="10" fill="#FFF0AE"/>
+  <circle cx="256" cy="248" r="10" fill="#FFF0AE"/>
+  <circle cx="318" cy="176" r="10" fill="#FFF0AE"/>
+  <circle cx="357" cy="268" r="10" fill="#FFF0AE"/>
+  <text x="256" y="457" fill="#E5C761" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="bold" letter-spacing="3" text-anchor="middle">SURXON VOHA</text>
 </svg>

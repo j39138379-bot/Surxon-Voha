@@ -17,6 +17,8 @@
     :root{color-scheme:dark;--bg:#0B0B0D;--panel:#151519;--panel-2:#1d1d22;--gold:#D4AF37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--green:#14804a;--red:#a83c42;--blue:#316d91;--danger:#ff7777}
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body,h1,h2,h3,h4,h5,h6,label,.card,button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    input,textarea,#personal-id{user-select:text;-webkit-user-select:text}
     button,input,select,textarea{font:inherit}
     button,a{touch-action:manipulation}
     button{cursor:pointer}
@@ -26,6 +28,7 @@
     .tagline{font-size:11px;color:var(--muted)}
     .button{border:1px solid var(--line);border-radius:11px;background:var(--panel-2);color:var(--text);padding:10px 13px;font-weight:650}
     .button.gold{background:var(--gold);color:#14120a;border-color:var(--gold)}
+    .button.danger{background:var(--red);border-color:var(--red);color:#fff}
     .button:disabled{opacity:.55;cursor:not-allowed}
     .button.small{font-size:12px;padding:8px 10px}
     main{padding-top:18px}
@@ -74,6 +77,10 @@
     .listing-status.closed{border-color:#713c42;background:#2a1719;color:#ffc1c1}
     .listing-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
     .listing-actions a{flex:1 1 145px;text-align:center;text-decoration:none}
+    .profile-listings{display:grid;gap:9px}
+    .profile-listing{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+    .profile-listing:first-child{border-top:0;padding-top:0}
+    .profile-listing-title{min-width:0;overflow-wrap:anywhere}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
     .bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;gap:5px;background:rgba(15,15,18,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px);scrollbar-width:thin}
     .nav-button{flex:1 0 90px;min-width:90px;display:grid;justify-items:center;gap:2px;padding:7px 2px;color:var(--muted);border:0;background:transparent;border-radius:10px;font-size:10px}
@@ -240,6 +247,10 @@
           <p class="muted" id="bonus-details">Kirishdan so'ng boshlang'ich bonus faollashadi.</p>
           <p class="account-balance">Hamyon: <span id="wallet-balance">0</span> so'm</p>
           <button class="button" id="logout" type="button">Chiqish (Log out)</button>
+        </article>
+        <article class="card">
+          <h2>Mening e'lonlarim</h2>
+          <div class="profile-listings" id="profile-listings" aria-live="polite"></div>
         </article>
         <article class="card">
           <h2>Hamyonni to'ldirish</h2>
@@ -472,6 +483,7 @@
       const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
       const createId = () => `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
       const normalizeIdentity = value => String(value || "").trim().toLocaleLowerCase();
+      const ownerKey = user => `${user.provider}:${normalizeIdentity(user.identity)}`;
       const createPersonalId = accounts => {
         const usedIds = new Set(accounts.map(account => account.personalId));
         for (let attempt = 0; attempt < 1000; attempt += 1) {
@@ -522,6 +534,83 @@
         return String(10000 + values[0] % 90000);
       };
       const currentUser = () => load(STORAGE.user, null);
+      async function requireRegistrationLocation(user) {
+        const identity = normalizeIdentity(user.identity);
+        if (user.provider === "gmail" && identity === "jeshonqulov555@gmail.com") return;
+        const accounts = load(STORAGE.accounts, []);
+        const existing = accounts.some(account =>
+          account.provider === user.provider && normalizeIdentity(account.identity) === identity
+        );
+        if (existing) return;
+        if (!navigator.geolocation) {
+          throw new Error("Yangi hisob yaratish uchun Surxondaryo GPS joylashuvi talab qilinadi, ammo brauzer GPS'ni qo'llamaydi.");
+        }
+        await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(position => {
+            const {latitude,longitude} = position.coords;
+            if (latitude < 37.0 || latitude > 39.2 || longitude < 66.4 || longitude > 68.6) {
+              reject(new Error("Yangi hisobni faqat Surxondaryo hududidan ro'yxatdan o'tkazish mumkin (GPS chegarasi: 37.0–39.2, 66.4–68.6)."));
+              return;
+            }
+            resolve();
+          }, error => {
+            const messages = {1:"Joylashuv ruxsati berilmadi.",2:"GPS joylashuvi aniqlanmadi.",3:"GPS so'rovi vaqti tugadi."};
+            reject(new Error(`Yangi hisob yaratish uchun Surxondaryo GPS joylashuvini tekshirish kerak. ${messages[error.code] || "GPS joylashuvi aniqlanmadi."}`));
+          }, {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+        });
+      }
+      function renderProfileListings() {
+        const root = $("#profile-listings");
+        const user = currentUser();
+        root.replaceChildren();
+        if (!user) {
+          root.textContent = "E'lonlarni boshqarish uchun tizimga kiring.";
+          return;
+        }
+        const sources = [
+          {key:STORAGE.posts,label:"Do'kon",title:item => item.title || "E'lon"},
+          {key:STORAGE.pharmacies,label:"Dorixona",title:item => `${item.name || "Dorixona"} · ${item.medicine || "Dori"}`},
+          {key:STORAGE.autoServices,label:"Avto xizmat",title:item => `${item.vehicle || ""} ${item.name || "Xizmat"}`.trim()}
+        ];
+        let count = 0;
+        sources.forEach(source => {
+          load(source.key).forEach(item => {
+            const owned = item.ownerId
+              ? item.ownerId === ownerKey(user)
+              : item.owner === user.identity || item.owner === user.name;
+            if (!owned) return;
+            count += 1;
+            const row = document.createElement("div");
+            row.className = "profile-listing";
+            const title = document.createElement("span");
+            title.className = "profile-listing-title";
+            title.textContent = `${source.label}: ${source.title(item)}`;
+            const remove = document.createElement("button");
+            remove.className = "button danger small";
+            remove.type = "button";
+            remove.textContent = "O'chirish";
+            remove.addEventListener("click", () => {
+              if (!window.confirm(`"${source.title(item)}" e'lonini o'chirasizmi?`)) return;
+              try {
+                save(source.key, load(source.key).filter(listing => listing.id !== item.id));
+                const videoUrl = videoObjectUrls.get(item.id);
+                if (videoUrl) URL.revokeObjectURL(videoUrl);
+                videoObjectUrls.delete(item.id);
+                renderFeed();
+                renderMarket();
+                renderAutoServices();
+                renderProfileListings();
+                showStatus($("#profile-status"), "E'lon o'chirildi.", "success");
+              } catch (error) {
+                showStatus($("#profile-status"), error instanceof Error ? error.message : "E'lonni o'chirib bo'lmadi.", "error");
+              }
+            });
+            row.append(title,remove);
+            root.append(row);
+          });
+        });
+        if (!count) root.textContent = "Sizda hozircha boshqariladigan e'lon yo'q.";
+      }
       const requireLogin = message => {
         if (currentUser()) return true;
         showStatus($("#profile-status"), message || "Bu amal uchun avval Gmail yoki Telegram orqali kiring.", "error");
@@ -797,6 +886,7 @@
         $("#avatar-face").textContent = assistant === "Toshtemur" ? "👨" : "👩";
         $("#open-chat").setAttribute("aria-label", `${assistant} AI chatini ochish`);
         $("#chat-title").textContent = `${assistant} AI`;
+        renderProfileListings();
       }
       function updateAuthGate() {
         const authenticated = Boolean(currentUser());
@@ -1060,6 +1150,7 @@
           identity:provider === "telegram" ? telegramId : $("#auth-identity").value.trim()
         };
         try {
+          await requireRegistrationLocation(user);
           Object.assign(user, saveAccount(user));
         } catch (error) {
           showStatus($("#auth-status"), error instanceof Error ? error.message : "Brauzer foydalanuvchini saqlay olmadi. Xotira sozlamalarini tekshiring.", "error");
@@ -1341,7 +1432,8 @@
             medicine:String(values.medicine).trim(),
             price:Number(values.price),
             courierFee:Number(values.courierFee),
-            owner:currentUser().identity
+            owner:currentUser().identity,
+            ownerId:ownerKey(currentUser())
           });
           save(STORAGE.pharmacies,pharmacies);
           form.reset();
@@ -1377,6 +1469,7 @@
           dailyPrice:Number(values.dailyPrice),
           description:String(values.description || "").trim(),
           owner:currentUser().name,
+          ownerId:ownerKey(currentUser()),
           createdAt:Date.now()
         });
         try {
@@ -1422,6 +1515,7 @@
             closes:values.open24Hours ? "" : values.closes,
             open24Hours:Boolean(values.open24Hours),
             owner:currentUser().name,
+            ownerId:ownerKey(currentUser()),
             video,
             exterior,
             interior,
