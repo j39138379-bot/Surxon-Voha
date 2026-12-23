@@ -15,6 +15,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     :root{color-scheme:dark;--bg:#0B0B0D;--panel:#151519;--panel-2:#1d1d22;--gold:#D4AF37;--text:#f4f1e8;--muted:#a8a6a0;--line:#34343a;--green:#14804a;--red:#a83c42;--blue:#316d91;--danger:#ff7777}
+    body[data-theme="light"]{color-scheme:light;--bg:#F8F9FA;--panel:#fff;--panel-2:#eef0f3;--text:#17181c;--muted:#64666d;--line:#d8dae0}
+    body[data-theme="light"] header{background:rgba(248,249,250,.96)!important}
+    body[data-theme="light"] .bottom-nav{background:rgba(255,255,255,.97)!important}
+    body[data-theme="light"] input,body[data-theme="light"] select,body[data-theme="light"] textarea{background:#fff;color:var(--text)}
+    body[data-theme="light"] .result,body[data-theme="light"] .bubble,body[data-theme="light"] .bubble.mine{background:var(--panel)}
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     body,h1,h2,h3,h4,h5,h6,label,.card,button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -134,6 +139,34 @@
     .bubble.mine{justify-self:end;background:#3b3219}
     [hidden]{display:none!important}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .theme-language-row{display:flex;gap:8px;margin:10px 0}
+    .theme-language-row>*{flex:1}
+    .social-composer{margin:14px 0}
+    .social-feed{display:grid;gap:14px}
+    .social-card{padding:0;overflow:hidden}
+    .social-card-header{display:flex;align-items:center;gap:10px;padding:12px 14px}
+    .social-avatar{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-size:24px;background:var(--panel-2);overflow:hidden}
+    .social-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+    .social-meta{min-width:0;flex:1}
+    .social-meta strong{display:block}
+    .free-badge{display:inline-block;border:1px solid var(--gold);border-radius:999px;padding:3px 8px;color:var(--gold);font-size:11px;font-weight:800}
+    .social-media{width:100%;max-height:min(620px,72vh);object-fit:contain;background:#000}
+    video.social-media{display:block}
+    img.social-media{display:block}
+    .social-caption{padding:12px 14px 4px}
+    .social-actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px 14px 14px}
+    .social-actions .button{flex:1 1 130px}
+    .settings-avatar-wrap{display:flex;align-items:center;gap:14px}
+    .settings-avatar{width:112px;height:112px;border:3px solid var(--gold);border-radius:50%;display:grid;place-items:center;font-size:58px;background:var(--panel-2);overflow:hidden}
+    .settings-avatar img{width:100%;height:100%;object-fit:cover}
+    .emoji-grid{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:7px;margin-top:10px}
+    .emoji-choice{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);font-size:22px}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .toggle-row input{width:48px;height:26px;min-height:26px;accent-color:var(--gold)}
+    .block-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+    .block-item:first-child{border-top:0}
+    .incoming-call-state{text-align:center;padding:18px}
+    .incoming-call-state .call-avatar{width:92px;height:92px;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;margin:0 auto 12px;font-size:48px}
     @media(min-width:650px){.app{padding-left:24px;padding-right:24px}.modal-backdrop{place-items:center}.card{padding:20px}}
   </style>
 </head>
@@ -157,6 +190,18 @@
           <button class="button gold" type="submit">Qidirish</button>
         </form>
         <div class="status" id="feed-status" role="status" hidden></div>
+        <article class="card social-composer">
+          <h2>🎬 Video / Rasm joylash (1 oy bepul)</h2>
+          <form id="social-post-form" class="stack">
+            <div class="field"><label for="social-caption">Izoh / Caption</label><textarea id="social-caption" required></textarea></div>
+            <div class="field"><label for="social-district">Tuman</label><select id="social-district" required></select></div>
+            <div class="field"><label for="social-media-file">Video yoki rasm yuklash</label><input id="social-media-file" type="file" accept="image/*,video/*" capture="environment"></div>
+            <div class="field"><label for="social-media-link">Yoki media havolasi</label><input id="social-media-link" type="url" placeholder="https://..."></div>
+            <button class="button gold" type="submit">🎬 Joylash · 1 oy bepul</button>
+          </form>
+          <div class="status" id="social-post-status" role="status" hidden></div>
+        </article>
+        <div id="social-feed" class="social-feed"></div>
         <div id="feed-results" class="result-list"></div>
         <article class="card empty-guide">
           <div class="guide-mark" aria-hidden="true">▶</div>
@@ -401,6 +446,50 @@
             <div class="profile-accordion-panel" id="profile-service-panel" hidden></div>
           </section>
           <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-settings-panel">
+              <span>⚙️ Sozlamalar</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-settings-panel" hidden>
+              <article class="card">
+                <h2>Profil sozlamalari</h2>
+                <div class="theme-language-row">
+                  <button class="button" id="theme-toggle" type="button">🌙 Tungi / ☀️ Kunduzgi</button>
+                  <div class="field"><label for="language-select">🌐 Tilni tanlash</label><select id="language-select">
+                    <option value="uz">O‘zbekcha (Lotin)</option>
+                    <option value="uz_cyrl">Ўзбекча (Кирилл)</option>
+                    <option value="ru">Русский</option>
+                    <option value="en">English</option>
+                    <option value="tg">Тоҷикӣ</option>
+                    <option value="ky">Кыргызча</option>
+                    <option value="kk">Қазақша</option>
+                  </select></div>
+                </div>
+                <div class="settings-avatar-wrap">
+                  <div class="settings-avatar" id="settings-avatar">👑</div>
+                  <div class="stack" style="flex:1">
+                    <label class="button" for="avatar-file">📷 Galereya suratini tanlash</label>
+                    <input id="avatar-file" type="file" accept="image/*" hidden>
+                  </div>
+                </div>
+                <div class="emoji-grid" id="emoji-grid" aria-label="Ilova emojilari"></div>
+                <form id="profile-settings-form" class="stack" style="margin-top:14px">
+                  <div class="field"><label for="profile-fullname">Ism va Familiya</label><input id="profile-fullname" autocomplete="name"></div>
+                  <div class="field"><label for="profile-birth-year">Tug'ilgan yil</label><input id="profile-birth-year" type="number" min="1940" max="2020"></div>
+                  <div class="field"><label for="profile-phone">Telefon raqami</label><input id="profile-phone" type="tel" autocomplete="tel" placeholder="+998 ..."></div>
+                  <button class="button gold" type="submit">💾 Saqlash</button>
+                </form>
+                <div class="toggle-row" style="margin-top:16px">
+                  <span>📞 Menga keladigan qo'ng'iroqlar</span>
+                  <input id="incoming-calls-toggle" type="checkbox" role="switch" aria-label="Menga keladigan qo'ng'iroqlar">
+                  <strong id="incoming-calls-label">Yoqilgan</strong>
+                </div>
+                <h3 style="margin-top:18px">🚫 Qora ro'yxat</h3>
+                <div id="blacklist-manager" class="stack"></div>
+                <div class="status" id="settings-status" role="status" hidden></div>
+              </article>
+            </div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion>
             <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-listings-panel">
               <span>📋 Mening e'lonlarim</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
             </button>
@@ -451,6 +540,23 @@
         </div>
         <div class="status" id="auth-status" role="status" hidden></div>
       </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="contact-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="contact-title">
+      <div class="modal-head"><h2 id="contact-title">Foydalanuvchi bilan aloqa</h2><button class="close" type="button" data-close="contact-modal" aria-label="Yopish">×</button></div>
+      <div class="incoming-call-state" id="contact-call-state"></div>
+      <div class="chat-log" id="contact-chat-log" aria-live="polite"></div>
+      <form class="searchbar" id="contact-chat-form">
+        <label class="sr-only" for="contact-chat-message">Xabar</label>
+        <input id="contact-chat-message" placeholder="Xabar yozing..." required>
+        <button class="button gold" type="submit">Yuborish</button>
+      </form>
+      <div class="social-actions" style="padding:12px 0 0">
+        <button class="button gold" id="contact-call-button" type="button">📞 Qo'ng'iroq</button>
+        <button class="button danger" id="contact-block-button" type="button">🚫 Qora ro'yxatga qo'shish</button>
+      </div>
+      <div class="status" id="contact-status" role="status" hidden></div>
     </section>
   </div>
   <div class="modal-backdrop" id="chat-modal" hidden>
@@ -505,7 +611,13 @@
         element.hidden = false;
       };
       const hideStatus = element => { element.hidden = true; element.textContent = ""; };
-      const STORAGE = {user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",pharmacies:"surxon-pharmacies",autoServices:"surxon-auto-services"};
+      const STORAGE = {
+        user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",
+        pharmacies:"surxon-pharmacies",autoServices:"surxon-auto-services",
+        socialPosts:"surxon-social-posts",blacklist:"surxon-blacklist",
+        settings:"surxon-settings",language:"surxon-language",theme:"surxon-theme",
+        contactChats:"surxon-contact-chats"
+      };
       async function loadPlatformSettings() {
         const config = window.SURXON_SUPABASE || {};
         if (!config.url || !config.anonKey) return;
@@ -541,6 +653,31 @@
         }
       };
       const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+      const I18N = {
+        uz:{feed:"Lenta & AI",profile:"Profil & Hamyon",settings:"⚙️ Sozlamalar",post:"🎬 Video / Rasm joylash (1 oy bepul)",blacklist:"🚫 Qora ro'yxat",calls:"📞 Kiruvchi qo'ng'iroqlar",save:"💾 Saqlash",like:"❤️ Layk",comment:"💬 Izoh",write:"✉️ Yozish",call:"📞 Qo'ng'iroq",block:"🚫 Bloklash",free:"1 oy bepul",on:"Yoqilgan",off:"O'chirilgan",blockedCall:"🔕 Ushbu foydalanuvchi kiruvchi qo'ng'iroqlarni o'chirib qo'ygan"},
+        uz_cyrl:{feed:"Лента & AI",profile:"Профил & Ҳамён",settings:"⚙️ Созламалар",post:"🎬 Видео / Расм жойлаш (1 ой бепул)",blacklist:"🚫 Қора рўйхат",calls:"📞 Кирувчи қўнгʻироқлар",save:"💾 Сақлаш",like:"❤️ Лайк",comment:"💬 Изоҳ",write:"✉️ Ёзиш",call:"📞 Қўнгʻироқ",block:"🚫 Блоклаш",free:"1 ой бепул",on:"Ёқилган",off:"Ўчирилган",blockedCall:"🔕 Ушбу фойдаланувчи кирувчи қўнгʻироқларни ўчириб қўйган"},
+        ru:{feed:"Лента & AI",profile:"Профиль & Кошелёк",settings:"⚙️ Настройки",post:"🎬 Видео / Фото за 1 месяц бесплатно",blacklist:"🚫 Чёрный список",calls:"📞 Входящие звонки",save:"💾 Сохранить",like:"❤️ Нравится",comment:"💬 Комментарий",write:"✉️ Написать",call:"📞 Позвонить",block:"🚫 Заблокировать",free:"1 месяц бесплатно",on:"Включено",off:"Выключено",blockedCall:"🔕 Этот пользователь отключил входящие звонки"},
+        en:{feed:"Feed & AI",profile:"Profile & Wallet",settings:"⚙️ Settings",post:"🎬 Post Video / Photo (1 month free)",blacklist:"🚫 Blocklist",calls:"📞 Incoming calls",save:"💾 Save",like:"❤️ Like",comment:"💬 Comment",write:"✉️ Message",call:"📞 Call",block:"🚫 Block",free:"1 month free",on:"On",off:"Off",blockedCall:"🔕 This user has disabled incoming calls"},
+        tg:{feed:"Лента & AI",profile:"Профил & Ҳамён",settings:"⚙️ Танзимот",post:"🎬 Видео / Акс гузоштан (1 моҳ ройгон)",blacklist:"🚫 Рӯйхати сиёҳ",calls:"📞 Зангҳои воридотӣ",save:"💾 Захира кардан",like:"❤️ Лайк",comment:"💬 Шарҳ",write:"✉️ Навиштан",call:"📞 Занг задан",block:"🚫 Бастан",free:"1 моҳ ройгон",on:"Фаъол",off:"Хомӯш",blockedCall:"🔕 Ин корбар зангҳои воридотиро хомӯш кардааст"},
+        ky:{feed:"Лента & AI",profile:"Профиль & Капчык",settings:"⚙️ Жөндөөлөр",post:"🎬 Видео / Сүрөт жайгаштыруу (1 ай бекер)",blacklist:"🚫 Кара тизме",calls:"📞 Кирүүчү чалуулар",save:"💾 Сактоо",like:"❤️ Жакты",comment:"💬 Комментарий",write:"✉️ Жазуу",call:"📞 Чалуу",block:"🚫 Блоктоо",free:"1 ай бекер",on:"Күйүк",off:"Өчүк",blockedCall:"🔕 Бул колдонуучу кирүүчү чалууларды өчүргөн"},
+        kk:{feed:"Лента & AI",profile:"Профиль & Әмиян",settings:"⚙️ Параметрлер",post:"🎬 Бейне / Сурет жариялау (1 ай тегін)",blacklist:"🚫 Қара тізім",calls:"📞 Кіріс қоңыраулар",save:"💾 Сақтау",like:"❤️ Ұнайды",comment:"💬 Пікір",write:"✉️ Жазу",call:"📞 Қоңырау",block:"🚫 Бөгеу",free:"1 ай тегін",on:"Қосулы",off:"Өшірулі",blockedCall:"🔕 Бұл пайдаланушы кіріс қоңырауларды өшіріп қойған"}
+      };
+      let activeContactId = null;
+      function t(key) { const lang = localStorage.getItem(STORAGE.language) || "uz"; return (I18N[lang] || I18N.uz)[key] || I18N.uz[key] || key; }
+      function applyLanguage(lang) {
+        localStorage.setItem(STORAGE.language,lang);
+        const dict = I18N[lang] || I18N.uz;
+        const feedNav = $('[data-panel="feed-panel"] .icon')?.nextElementSibling;
+        if (feedNav) feedNav.textContent = dict.feed;
+        const profileNav = $('[data-panel="profile-panel"] .icon')?.nextElementSibling;
+        if (profileNav) profileNav.textContent = dict.profile;
+        $("#feed-title").textContent = dict.feed;
+        $("#profile-title").textContent = dict.profile;
+        const settingsToggle = $('[aria-controls="profile-settings-panel"] span:first-child');
+        if (settingsToggle) settingsToggle.textContent = dict.settings;
+        document.documentElement.lang = lang === "uz_cyrl" ? "uz-Cyrl" : lang;
+        renderSocialFeed();
+      }
       const createId = () => `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
       const normalizeIdentity = value => String(value || "").trim().toLocaleLowerCase();
       const ownerKey = user => `${user.provider}:${normalizeIdentity(user.identity)}`;
@@ -576,6 +713,7 @@
           ...existing,
           ...user,
           personalId: existing && existing.personalId ? existing.personalId : createPersonalId(accounts),
+          incomingCalls: existing && typeof existing.incomingCalls === "boolean" ? existing.incomingCalls : true,
           walletBalance: existing && Number.isSafeInteger(existing.walletBalance) ? existing.walletBalance : 100000,
           bonusStartedAt: existing && existing.bonusStartedAt ? existing.bonusStartedAt : now.toISOString(),
           bonusExpiresAt
@@ -933,6 +1071,180 @@
           results.append(card);
         });
       }
+      function getUserByPersonalId(personalId) {
+        return load(STORAGE.accounts, []).find(account => String(account.personalId) === String(personalId)) || null;
+      }
+      function isBlocked(personalId) {
+        return load(STORAGE.blacklist, []).includes(String(personalId));
+      }
+      function blockUser(personalId) {
+        personalId = String(personalId || "");
+        if (!personalId) return;
+        const blacklist = load(STORAGE.blacklist, []);
+        if (!blacklist.includes(personalId)) save(STORAGE.blacklist, [...blacklist, personalId]);
+        renderSocialFeed();
+        renderBlacklistManager();
+      }
+      function unblockUser(personalId) {
+        save(STORAGE.blacklist, load(STORAGE.blacklist, []).filter(id => String(id) !== String(personalId)));
+        renderSocialFeed();
+        renderBlacklistManager();
+      }
+      function openContact(personalId) {
+        activeContactId = String(personalId);
+        const user = getUserByPersonalId(personalId) || {};
+        const settings = load(STORAGE.settings, {});
+        $("#contact-title").textContent = user.fullName || user.name || `ID ${personalId}`;
+        $("#contact-call-state").innerHTML = "";
+        const avatar = document.createElement("div");
+        avatar.className = "call-avatar";
+        avatar.textContent = user.avatar && user.avatar.startsWith("data:image") ? "" : (user.avatar || "👤");
+        if (user.avatar && user.avatar.startsWith("data:image")) {
+          const image = document.createElement("img");
+          image.src = user.avatar;
+          image.alt = "";
+          image.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%";
+          avatar.append(image);
+        }
+        const name = document.createElement("strong");
+        name.textContent = user.fullName || user.name || `ID ${personalId}`;
+        const id = document.createElement("div");
+        id.className = "muted";
+        id.textContent = `Shaxsiy ID: ${personalId}`;
+        $("#contact-call-state").append(avatar,name,id);
+        $("#contact-chat-log").replaceChildren();
+        (load(STORAGE.contactChats, {})[personalId] || []).forEach(message => {
+          const bubble = document.createElement("div");
+          bubble.className = `bubble${message.mine ? " mine" : ""}`;
+          bubble.textContent = message.text;
+          $("#contact-chat-log").append(bubble);
+        });
+        $("#contact-block-button").textContent = isBlocked(personalId)
+          ? "✅ Qora ro'yxatdan chiqarish"
+          : "🚫 Qora ro'yxatga qo'shish";
+        openModal("contact-modal");
+      }
+      function renderBlacklistManager() {
+        const manager = $("#blacklist-manager");
+        if (!manager) return;
+        manager.replaceChildren();
+        const ids = load(STORAGE.blacklist, []);
+        if (!ids.length) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "Qora ro'yxat bo'sh.";
+          manager.append(empty);
+          return;
+        }
+        ids.forEach(personalId => {
+          const item = document.createElement("div");
+          item.className = "block-item";
+          const user = getUserByPersonalId(personalId);
+          const label = document.createElement("span");
+          label.textContent = `${user ? (user.fullName || user.name) : "Foydalanuvchi"} · ${personalId}`;
+          const button = document.createElement("button");
+          button.className = "button small";
+          button.type = "button";
+          button.textContent = "✅ Blokdan chiqarish";
+          button.addEventListener("click", () => unblockUser(personalId));
+          item.append(label,button);
+          manager.append(item);
+        });
+      }
+      function renderSocialFeed() {
+        const feed = $("#social-feed");
+        if (!feed) return;
+        feed.replaceChildren();
+        const now = Date.now();
+        load(STORAGE.socialPosts, [])
+          .filter(post => now - Number(post.createdAt) < 31 * 24 * 60 * 60 * 1000)
+          .filter(post => !isBlocked(post.ownerPersonalId))
+          .slice().reverse()
+          .forEach(post => {
+            const card = document.createElement("article");
+            card.className = "result social-card";
+            const header = document.createElement("div");
+            header.className = "social-card-header";
+            const avatar = document.createElement("div");
+            avatar.className = "social-avatar";
+            if (post.ownerAvatar && post.ownerAvatar.startsWith("data:image")) {
+              const img = document.createElement("img");
+              img.src = post.ownerAvatar;
+              img.alt = "";
+              avatar.append(img);
+            } else {
+              avatar.textContent = post.ownerAvatar || "👤";
+            }
+            const meta = document.createElement("div");
+            meta.className = "social-meta";
+            const name = document.createElement("strong");
+            name.textContent = post.ownerName || "Foydalanuvchi";
+            const district = document.createElement("span");
+            district.className = "muted";
+            district.textContent = post.district;
+            const personalId = document.createElement("span");
+            personalId.className = "muted";
+            personalId.textContent = `ID: ${post.ownerPersonalId || "—"}`;
+            meta.append(name,district,document.createElement("br"),personalId);
+            const badge = document.createElement("span");
+            badge.className = "free-badge";
+            badge.textContent = t("free");
+            header.append(avatar,meta,badge);
+            card.append(header);
+            if (/^data:(image|video)\//.test(post.media) || /^https?:/.test(post.media)) {
+              if (post.mediaType === "video" || /^https?:.*\.(mp4|webm|mov)(\?.*)?$/i.test(post.media)) {
+                const video = document.createElement("video");
+                video.className = "social-media";
+                video.controls = true;
+                video.playsInline = true;
+                video.muted = true;
+                video.src = post.media;
+                card.append(video);
+              } else {
+                const image = document.createElement("img");
+                image.className = "social-media";
+                image.src = post.media;
+                image.alt = post.caption;
+                card.append(image);
+              }
+            }
+            const caption = document.createElement("p");
+            caption.className = "social-caption";
+            caption.textContent = post.caption;
+            card.append(caption);
+            const actions = document.createElement("div");
+            actions.className = "social-actions";
+            const like = document.createElement("button");
+            like.type = "button";
+            like.className = "button";
+            like.textContent = `${t("like")} · ${post.likes || 0}`;
+            like.addEventListener("click", () => {
+              const posts = load(STORAGE.socialPosts, []);
+              const item = posts.find(entry => entry.id === post.id);
+              if (item) item.likes = Number(item.likes || 0) + 1;
+              save(STORAGE.socialPosts,posts);
+              renderSocialFeed();
+            });
+            const comment = document.createElement("button");
+            comment.type = "button";
+            comment.className = "button";
+            comment.textContent = t("comment");
+            comment.addEventListener("click", () => openContact(post.ownerPersonalId));
+            const write = document.createElement("button");
+            write.type = "button";
+            write.className = "button";
+            write.textContent = `${t("write")} / ${t("call")}`;
+            write.addEventListener("click", () => openContact(post.ownerPersonalId));
+            const block = document.createElement("button");
+            block.type = "button";
+            block.className = "button danger";
+            block.textContent = t("block");
+            block.addEventListener("click", () => blockUser(post.ownerPersonalId));
+            actions.append(like,comment,write,block);
+            card.append(actions);
+            feed.append(card);
+          });
+      }
       function refreshProfile() {
         const user = currentUser();
         $("#open-auth").textContent = user ? user.name : "Kirish / Ro'yxatdan o'tish";
@@ -947,6 +1259,24 @@
         $("#open-chat").setAttribute("aria-label", `${assistant} AI chatini ochish`);
         $("#chat-title").textContent = `${assistant} AI`;
         renderProfileListings();
+        if (user) {
+          $("#profile-fullname").value = user.fullName || user.name || "";
+          $("#profile-birth-year").value = user.birthYear || "";
+          $("#profile-phone").value = user.phone || "";
+          $("#incoming-calls-toggle").checked = user.incomingCalls !== false;
+          $("#incoming-calls-label").textContent = user.incomingCalls !== false ? t("on") : t("off");
+          const avatar = $("#settings-avatar");
+          avatar.replaceChildren();
+          if (user.avatar && user.avatar.startsWith("data:image")) {
+            const image = document.createElement("img");
+            image.src = user.avatar;
+            avatar.append(image);
+          } else {
+            avatar.textContent = user.avatar || "👑";
+          }
+        }
+        renderBlacklistManager();
+        renderSocialFeed();
       }
       function updateAuthGate() {
         const authenticated = Boolean(currentUser());
@@ -968,6 +1298,171 @@
       renderAutoServices();
       refreshProfile();
       updateAuthGate();
+      if ($("#social-district")) {
+        if (!$("#social-district").options.length) {
+          districts.forEach(district => {
+            const option = document.createElement("option");
+            option.value = district.name;
+            option.textContent = district.name;
+            $("#social-district").append(option);
+          });
+        }
+      }
+      const EMOJIS = ["👑","🦁","🦅","🏔️","🌟","💎","🔥","🎯","🚀","🕌","🧿","⚡","🏆","🎭","🌹","☀️","🐺","🐎","🛡️","🎓"];
+      EMOJIS.forEach(emoji => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "emoji-choice";
+        button.textContent = emoji;
+        button.addEventListener("click", () => {
+          const user = currentUser();
+          if (!user) return;
+          user.avatar = emoji;
+          saveAccount(user);
+          refreshProfile();
+        });
+        $("#emoji-grid").append(button);
+      });
+      const savedTheme = localStorage.getItem(STORAGE.theme) || "dark";
+      document.body.dataset.theme = savedTheme;
+      $("#theme-toggle").addEventListener("click", () => {
+        const theme = document.body.dataset.theme === "light" ? "dark" : "light";
+        document.body.dataset.theme = theme;
+        localStorage.setItem(STORAGE.theme,theme);
+        document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#F8F9FA" : "#0A0B0E";
+      });
+      $("#language-select").value = localStorage.getItem(STORAGE.language) || "uz";
+      $("#language-select").addEventListener("change", event => applyLanguage(event.target.value));
+      applyLanguage($("#language-select").value);
+      $("#avatar-file").addEventListener("change", event => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const image = new Image();
+          image.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 256;
+            canvas.height = 256;
+            const context = canvas.getContext("2d");
+            const size = Math.min(image.width,image.height);
+            const sx = (image.width - size) / 2;
+            const sy = (image.height - size) / 2;
+            context.drawImage(image,sx,sy,size,size,0,0,256,256);
+            const user = currentUser();
+            if (!user) return;
+            user.avatar = canvas.toDataURL("image/jpeg",0.86);
+            saveAccount(user);
+            refreshProfile();
+            showStatus($("#settings-status"),"Profil surati 256×256 o'lchamda saqlandi.","success");
+          };
+          image.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+      $("#profile-settings-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const user = currentUser();
+        if (!user) return;
+        user.fullName = $("#profile-fullname").value.trim();
+        user.birthYear = $("#profile-birth-year").value.trim();
+        user.phone = $("#profile-phone").value.trim();
+        saveAccount(user);
+        refreshProfile();
+        showStatus($("#settings-status"),t("save") + ": ma'lumotlar saqlandi.","success");
+      });
+      $("#incoming-calls-toggle").addEventListener("change", event => {
+        const user = currentUser();
+        if (!user) return;
+        user.incomingCalls = event.target.checked;
+        saveAccount(user);
+        $("#incoming-calls-label").textContent = user.incomingCalls ? t("on") : t("off");
+        showStatus($("#settings-status"),`📞 Kiruvchi qo'ng'iroqlar: ${user.incomingCalls ? t("on") : t("off")}.`,"success");
+      });
+      $("#social-post-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!requireLogin("Post joylash uchun tizimga kiring.")) return;
+        const user = currentUser();
+        const caption = $("#social-caption").value.trim();
+        const district = $("#social-district").value;
+        const file = $("#social-media-file").files[0];
+        const link = $("#social-media-link").value.trim();
+        if (!caption || (!file && !link)) {
+          showStatus($("#social-post-status"),"Izoh va media yuklang yoki havola kiriting.","error");
+          return;
+        }
+        try {
+          let media = link;
+          let mediaType = "image";
+          if (file) {
+            media = await fileDataUrl(file);
+            mediaType = file.type.startsWith("video/") ? "video" : "image";
+          } else if (/\.(mp4|webm|mov)(\?.*)?$/i.test(link) || /^data:video\//.test(link)) {
+            mediaType = "video";
+          }
+          const posts = load(STORAGE.socialPosts, []);
+          posts.push({
+            id:createId(),caption,district,media,mediaType,createdAt:Date.now(),
+            ownerName:user.fullName || user.name,ownerPersonalId:user.personalId,
+            ownerAvatar:user.avatar || (user.assistant === "Toshtemur" ? "👨" : "👩"),
+            likes:0
+          });
+          if (JSON.stringify(posts).length > 3800000) throw new Error("Media hajmi brauzer xotirasi uchun juda katta.");
+          save(STORAGE.socialPosts,posts);
+          event.currentTarget.reset();
+          $("#social-district").value = district;
+          renderSocialFeed();
+          showStatus($("#social-post-status"),"Post 1 oy bepul lentaga joylandi.","success");
+        } catch (error) {
+          showStatus($("#social-post-status"),error instanceof Error ? error.message : "Post joylanmadi.","error");
+        }
+      });
+      $("#contact-chat-form").addEventListener("submit", event => {
+        event.preventDefault();
+        if (!activeContactId) return;
+        if (isBlocked(activeContactId)) {
+          showStatus($("#contact-status"),"Bu foydalanuvchi qora ro'yxatda. Avval blokdan chiqaring.","error");
+          return;
+        }
+        const input = $("#contact-chat-message");
+        const text = input.value.trim();
+        if (!text) return;
+        const chats = load(STORAGE.contactChats, {});
+        chats[activeContactId] = [...(chats[activeContactId] || []),{text,mine:true,at:Date.now()}];
+        save(STORAGE.contactChats,chats);
+        const bubble = document.createElement("div");
+        bubble.className = "bubble mine";
+        bubble.textContent = text;
+        $("#contact-chat-log").append(bubble);
+        input.value = "";
+        hideStatus($("#contact-status"));
+      });
+      $("#contact-call-button").addEventListener("click", () => {
+        if (!activeContactId) return;
+        if (isBlocked(activeContactId)) {
+          showStatus($("#contact-status"),"Bu foydalanuvchi qora ro'yxatda.","error");
+          return;
+        }
+        const target = getUserByPersonalId(activeContactId);
+        if (target && target.incomingCalls === false) {
+          showStatus($("#contact-status"),t("blockedCall"),"error");
+          $("#contact-call-state").insertAdjacentHTML("beforeend","<p class='status error'>"+t("blockedCall")+"</p>");
+          return;
+        }
+        showStatus($("#contact-status"),"📞 Qo'ng'iroq so'rovi yuborildi.","success");
+      });
+      $("#contact-block-button").addEventListener("click", () => {
+        if (!activeContactId) return;
+        if (isBlocked(activeContactId)) {
+          unblockUser(activeContactId);
+          $("#contact-block-button").textContent = "🚫 Qora ro'yxatga qo'shish";
+          showStatus($("#contact-status"),"Foydalanuvchi blokdan chiqarildi.","success");
+        } else {
+          blockUser(activeContactId);
+          $("#contact-block-button").textContent = "✅ Qora ro'yxatdan chiqarish";
+          showStatus($("#contact-status"),"Foydalanuvchi qora ro'yxatga qo'shildi. Xabarlar, qo'ng'iroqlar va postlari yashirildi.","success");
+        }
+      });
       refreshListingStatuses();
       setInterval(refreshListingStatuses,60000);
 
