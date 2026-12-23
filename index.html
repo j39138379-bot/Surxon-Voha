@@ -95,6 +95,15 @@
     .profile-accordion-panel{margin-top:7px}
     .profile-accordion-panel[hidden]{display:none}
     .profile-accordion-panel>.card{margin:0}
+    .vip-owner-label{display:inline-block;border:1px solid var(--gold);border-radius:999px;padding:5px 10px;margin:4px 0;color:var(--gold);font-weight:850}
+    .sentinel-panel{border-color:#5e7fa3!important;background:linear-gradient(145deg,#141d27,#151519 72%)}
+    .sentinel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+    .sentinel-metric{border:1px solid #3e4d5d;border-radius:11px;padding:10px;background:#10151b}
+    .sentinel-metric strong{display:block;color:#9ec8ef;font-size:20px}
+    .premium-preview{border-color:#80652c!important;background:linear-gradient(145deg,#292318,#151519 72%)}
+    .premium-preview-list{display:grid;gap:8px;margin:10px 0}
+    .premium-preview-item{border:1px solid #5f5129;border-radius:10px;padding:9px 11px;color:#eadb9a}
+    .premium-lock-status{border:1px solid #80652c;border-radius:999px;padding:6px 10px;color:#f2d578;font-weight:800;text-align:center}
     .wallet-details>summary{cursor:pointer;font-size:18px;font-weight:750}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
     .bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;gap:5px;background:rgba(15,15,18,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px);scrollbar-width:thin}
@@ -288,6 +297,7 @@
           <h2>Shaxsiy hisob</h2>
           <p class="muted">Shaxsiy ID</p>
           <p class="account-id" id="personal-id">—</p>
+          <p class="vip-owner-label" id="owner-vip-label" hidden>👑 VIP Asoschi</p>
           <button class="button small" id="copy-personal-id" type="button">IDni nusxalash</button>
           <p class="muted" id="bonus-details">Kirishdan so'ng boshlang'ich bonus faollashadi.</p>
           <p class="account-balance">Hamyon: <span id="wallet-balance">0</span> so'm</p>
@@ -486,6 +496,33 @@
                 <h3 style="margin-top:18px">🚫 Qora ro'yxat</h3>
                 <div id="blacklist-manager" class="stack"></div>
                 <div class="status" id="settings-status" role="status" hidden></div>
+                <article class="card sentinel-panel" id="owner-sentinel-panel" hidden>
+                  <h2>🛡️ SV Sentinel AI — Yashirin Kuzatuv Tizimi</h2>
+                  <p class="muted">Faqat asoschi uchun yopiq monitoring paneli.</p>
+                  <div class="sentinel-grid">
+                    <div class="sentinel-metric"><span class="muted">Jonli foydalanuvchilar</span><strong id="sentinel-users">0</strong></div>
+                    <div class="sentinel-metric"><span class="muted">24 soatda ro'yxatdan o'tganlar</span><strong id="sentinel-new-users">0</strong></div>
+                    <div class="sentinel-metric"><span class="muted">Faol post / video</span><strong id="sentinel-content">0</strong></div>
+                    <div class="sentinel-metric"><span class="muted">Audit hisoboti</span><strong id="sentinel-audit">0</strong></div>
+                  </div>
+                </article>
+              </article>
+            </div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-premium-panel">
+              <span>👑 Premium Obuna</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-premium-panel" hidden>
+              <article class="card premium-preview">
+                <h2>👑 Premium Obuna</h2>
+                <div class="premium-preview-list">
+                  <div class="premium-preview-item">💎 Chiroyli 6 xonali VIP ID raqamlar</div>
+                  <div class="premium-preview-item">🎨 Eksklyuziv Temalar</div>
+                  <div class="premium-preview-item">🎬 PRO Video Paketlar</div>
+                </div>
+                <p class="premium-lock-status">⏳ Tez kunda sotuvga chiqadi</p>
+                <button class="button gold" type="button" disabled>Sotuv hali boshlanmagan</button>
               </article>
             </div>
           </section>
@@ -680,9 +717,25 @@
       }
       const createId = () => `${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
       const normalizeIdentity = value => String(value || "").trim().toLocaleLowerCase();
+      const OWNER_EMAIL = "jeshonqulov555@gmail.com";
+      const OWNER_PERSONAL_ID = "000000";
+      const isOwnerUser = user => Boolean(user && user.provider === "gmail" && normalizeIdentity(user.identity) === OWNER_EMAIL);
+      const isValidRegularPersonalId = personalId => {
+        const value = String(personalId || "");
+        if (!/^[1-9][0-9]{5}$/.test(value)) return false;
+        const number = Number(value);
+        if (number < 100001 || number > 999999) return false;
+        if (/^(\d)\1{5}$/.test(value)) return false;
+        if (/^([0-9])(?:[0-9])\1\2\1\2$/.test(value)) return false;
+        if (new Set(value).size !== 6) return false;
+        if ("0123456789".includes(value) || "9876543210".includes(value)) return false;
+        const ascending = value.split("").every((digit, index, digits) => index === 0 || Number(digit) === Number(digits[index - 1]) + 1);
+        const descending = value.split("").every((digit, index, digits) => index === 0 || Number(digit) === Number(digits[index - 1]) - 1);
+        return !ascending && !descending;
+      };
       const ownerKey = user => `${user.provider}:${normalizeIdentity(user.identity)}`;
       const createPersonalId = accounts => {
-        const usedIds = new Set(accounts.map(account => account.personalId));
+        const usedIds = new Set(accounts.map(account => account.personalId).filter(isValidRegularPersonalId));
         for (let attempt = 0; attempt < 1000; attempt += 1) {
           let value;
           if (window.crypto && window.crypto.getRandomValues) {
@@ -694,7 +747,7 @@
             value = 100000 + Math.floor(Math.random() * 900000);
           }
           const personalId = String(value);
-          if (!usedIds.has(personalId)) return personalId;
+          if (isValidRegularPersonalId(personalId) && !usedIds.has(personalId)) return personalId;
         }
         throw new Error("Yangi shaxsiy ID yaratib bo'lmadi. Keyinroq urinib ko'ring.");
       };
@@ -709,14 +762,41 @@
         const bonusExpiresAt = existing && existing.bonusExpiresAt
           ? existing.bonusExpiresAt
           : (() => { const date = new Date(now); date.setMonth(date.getMonth() + 1); return date.toISOString(); })();
+        const newPersonalId = isOwnerUser(user)
+          ? OWNER_PERSONAL_ID
+          : (existing && isValidRegularPersonalId(existing.personalId)
+            ? existing.personalId
+            : createPersonalId(accounts));
+        const oldPersonalId = existing && String(existing.personalId || "");
+        if (oldPersonalId && oldPersonalId !== newPersonalId) {
+          const socialPosts = load(STORAGE.socialPosts, []);
+          let socialPostsChanged = false;
+          socialPosts.forEach(post => {
+            if (String(post.ownerPersonalId || "") === oldPersonalId) {
+              post.ownerPersonalId = newPersonalId;
+              socialPostsChanged = true;
+            }
+          });
+          if (socialPostsChanged) save(STORAGE.socialPosts, socialPosts);
+
+          const contactChats = load(STORAGE.contactChats, {});
+          if (Object.prototype.hasOwnProperty.call(contactChats, oldPersonalId)) {
+            contactChats[newPersonalId] = contactChats[oldPersonalId];
+            delete contactChats[oldPersonalId];
+            save(STORAGE.contactChats, contactChats);
+          }
+          const blacklist = load(STORAGE.blacklist, []).map(id => String(id) === oldPersonalId ? newPersonalId : String(id));
+          save(STORAGE.blacklist, [...new Set(blacklist)]);
+        }
         const account = {
           ...existing,
           ...user,
-          personalId: existing && existing.personalId ? existing.personalId : createPersonalId(accounts),
+          personalId: newPersonalId,
           incomingCalls: existing && typeof existing.incomingCalls === "boolean" ? existing.incomingCalls : true,
           walletBalance: existing && Number.isSafeInteger(existing.walletBalance) ? existing.walletBalance : 100000,
           bonusStartedAt: existing && existing.bonusStartedAt ? existing.bonusStartedAt : now.toISOString(),
-          bonusExpiresAt
+          bonusExpiresAt,
+          activeAt: now.toISOString()
         };
         if (index === -1) accounts.push(account);
         else accounts[index] = account;
@@ -1245,10 +1325,41 @@
             feed.append(card);
           });
       }
+      function refreshOwnerSentinel() {
+        const user = currentUser();
+        if (!isOwnerUser(user)) {
+          $("#owner-sentinel-panel").hidden = true;
+          return;
+        }
+        const accounts = load(STORAGE.accounts, []);
+        const now = Date.now();
+        const liveUsers = accounts.filter(account => {
+          const activeAt = Date.parse(account.activeAt || "");
+          return Number.isFinite(activeAt) && now - activeAt <= 15 * 60 * 1000;
+        }).length;
+        const newUsers = accounts.filter(account => {
+          const startedAt = Date.parse(account.bonusStartedAt || account.createdAt || "");
+          return Number.isFinite(startedAt) && now - startedAt <= 24 * 60 * 60 * 1000;
+        }).length;
+        const posts = load(STORAGE.posts, []);
+        const socialPosts = load(STORAGE.socialPosts, []);
+        const activeContent = posts.length + socialPosts.filter(post => now - Number(post.createdAt) < 31 * 24 * 60 * 60 * 1000).length;
+        const auditEntries = accounts.length + posts.length + socialPosts.length + load(STORAGE.halls, []).length + load(STORAGE.pharmacies, []).length + load(STORAGE.autoServices, []).length;
+        $("#sentinel-users").textContent = String(liveUsers);
+        $("#sentinel-new-users").textContent = String(newUsers);
+        $("#sentinel-content").textContent = String(activeContent);
+        $("#sentinel-audit").textContent = String(auditEntries);
+      }
       function refreshProfile() {
         const user = currentUser();
         $("#open-auth").textContent = user ? user.name : "Kirish / Ro'yxatdan o'tish";
         $("#personal-id").textContent = user && user.personalId ? user.personalId : "—";
+        const ownerSession = isOwnerUser(user);
+        $("#owner-vip-label").hidden = !ownerSession;
+        $("#owner-sentinel-panel").hidden = !ownerSession;
+        if (ownerSession) {
+          refreshOwnerSentinel();
+        }
         $("#wallet-balance").textContent = Number(user && user.walletBalance || 0).toLocaleString("uz-UZ");
         $("#bonus-details").textContent = user
           ? `1 oylik bepul boshlang'ich bonus: 100 000 so'm · Amal qilish muddati: ${new Date(user.bonusExpiresAt).toLocaleDateString("uz-UZ")}`
@@ -1298,6 +1409,11 @@
       renderAutoServices();
       refreshProfile();
       updateAuthGate();
+      window.setInterval(() => {
+        const activeUser = currentUser();
+        if (activeUser) saveAccount(activeUser);
+        refreshOwnerSentinel();
+      }, 30000);
       if ($("#social-district")) {
         if (!$("#social-district").options.length) {
           districts.forEach(district => {
@@ -2147,6 +2263,10 @@
 
       function answerLocally(message) {
         const query = message.toLocaleLowerCase();
+        const ownerPrivacyQuery = /(jahongir|jeshonqulov555(?:@gmail\.com)?|000\s*000|000000|asoschi|asl as[o]?schi|platforma egasi|owner|site owner|владел|хозяин)/i.test(query);
+        if (ownerPrivacyQuery) {
+          return "Kechirasiz, men tizim egasi, uning shaxsiy akkaunti, ismi yoki maxsus ID raqami haqida ma'lumot bera olmayman.";
+        }
         if (/telegram|t\\.me/.test(query)) return "Telegram kanalini https://t.me manzilidan ochishingiz mumkin.";
         if (/instagram/.test(query)) return "Instagram sahifasini https://instagram.com manzilidan ochishingiz mumkin.";
         const terms = query.replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(term => term.length > 2 && !["bormi","qayerda","qanday","uchun","kerak","topib","ber","narxi","necha","qancha","iltimos"].includes(term));
