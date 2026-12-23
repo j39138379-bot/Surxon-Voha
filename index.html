@@ -81,6 +81,16 @@
     .profile-listing{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px}
     .profile-listing:first-child{border-top:0;padding-top:0}
     .profile-listing-title{min-width:0;overflow-wrap:anywhere}
+    .profile-accordion{display:grid;gap:9px;margin:14px 0}
+    .profile-accordion-item{margin:0}
+    .profile-accordion-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:14px;font-weight:750}
+    .profile-accordion-toggle[aria-expanded=true]{border-color:var(--gold);color:var(--gold)}
+    .profile-accordion-arrow{font-size:18px;line-height:1;transition:transform .2s ease}
+    .profile-accordion-toggle[aria-expanded=true] .profile-accordion-arrow{transform:rotate(180deg)}
+    .profile-accordion-panel{margin-top:7px}
+    .profile-accordion-panel[hidden]{display:none}
+    .profile-accordion-panel>.card{margin:0}
+    .wallet-details>summary{cursor:pointer;font-size:18px;font-weight:750}
     .result img,.result video{width:100%;max-height:420px;object-fit:contain;border-radius:9px;background:#000}
     .bottom-nav{position:fixed;z-index:8;bottom:0;left:0;right:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:flex;overflow-x:auto;gap:5px;background:rgba(15,15,18,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px);scrollbar-width:thin}
     .nav-button{flex:1 0 90px;min-width:90px;display:grid;justify-items:center;gap:2px;padding:7px 2px;color:var(--muted);border:0;background:transparent;border-radius:10px;font-size:10px}
@@ -165,19 +175,9 @@
         <div class="legend"><span>Bo'sh</span><span class="busy">Zaynet</span></div>
         <div class="status" id="hall-status" role="status" hidden></div>
         <div id="hall-list" class="stack"></div>
-        <details class="card">
-          <summary><strong>To'yxona egasi: zal qo'shish</strong></summary>
-          <form id="hall-form" class="stack" style="margin-top:14px">
-            <div class="field"><label for="hall-name">To'yxona nomi</label><input id="hall-name" name="name" required></div>
-            <div class="field"><label for="hall-district">Tuman</label><select id="hall-district" name="district" required></select></div>
-            <div class="field"><label for="hall-address">Manzil</label><input id="hall-address" name="address" required></div>
-            <div class="row">
-              <div class="field"><label for="hall-morning-price">Ertalab narxi (so'm)</label><input id="hall-morning-price" name="morningPrice" type="number" min="1000" step="1000" required></div>
-              <div class="field"><label for="hall-evening-price">Kechki narxi (so'm)</label><input id="hall-evening-price" name="eveningPrice" type="number" min="1000" step="1000" required></div>
-            </div>
-            <button class="button gold" type="submit">Zalni ro'yxatdan o'tkazish</button>
-          </form>
-        </details>
+        <article class="card">
+          <button class="button" id="hall-profile-link" type="button">To'yxona egasi: zal qo'shish · Profil &amp; Hamyon</button>
+        </article>
       </section>
 
       <section class="tab-panel" id="market-panel" aria-labelledby="market-title" hidden>
@@ -249,11 +249,8 @@
           <button class="button" id="logout" type="button">Chiqish (Log out)</button>
         </article>
         <article class="card">
-          <h2>Mening e'lonlarim</h2>
-          <div class="profile-listings" id="profile-listings" aria-live="polite"></div>
-        </article>
-        <article class="card">
-          <h2>Hamyonni to'ldirish</h2>
+          <details class="wallet-details">
+          <summary>Hamyonni to'ldirish</summary>
           <p class="muted">To'lov usulini tanlang va to'lov izohi sifatida shaxsiy ID raqamingizdan foydalaning.</p>
           <div class="payment-options" aria-label="To'lov usullari">
             <span class="payment-badge">Payme</span>
@@ -269,86 +266,149 @@
           </form>
           <div class="status" id="wallet-status" role="status" hidden></div>
           <p class="muted">To'lov provayderlari bilan haqiqiy to'lov qabul qilish hozircha ulanmagan. To'lovni tasdiqlash va balansga o'tkazish uchun merchant integratsiyasi talab qilinadi.</p>
+          </details>
         </article>
-        <article class="card">
-          <h2>Dorixona va dori qo'shish</h2>
-          <form id="pharmacy-form" class="stack">
-            <div class="field"><label for="pharmacy-name">Dorixona nomi</label><input id="pharmacy-name" name="name" required></div>
-            <div class="field"><label for="pharmacy-district">Tuman</label><select id="pharmacy-district" name="district" required></select></div>
-            <div class="field"><label for="pharmacy-address">Manzil</label><input id="pharmacy-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
-            <button class="button" id="pharmacy-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
-            <div class="status" id="pharmacy-location-status" role="status" hidden></div>
-            <div class="row">
-              <div class="field"><label for="pharmacy-latitude">Kenglik (latitude)</label><input id="pharmacy-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
-              <div class="field"><label for="pharmacy-longitude">Uzunlik (longitude)</label><input id="pharmacy-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
+        <div class="profile-accordion" aria-label="Profil amallari">
+          <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-post-panel">
+              <span>🎬 Video yoki E'lon joylash</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-post-panel" hidden>
+              <div id="post-form-content">
+                <article class="card">
+                  <p class="muted" id="post-form-description">Do'koningiz uchun tashqi va ichki ko'rinish rasmlarini, shuningdek videoni yuklang. Suratlarni telefon kamerasi bilan oling.</p>
+                  <form id="post-form" class="stack">
+                    <div class="field"><label for="post-category">Kategoriya</label><select id="post-category" name="category" required>
+                      <option value="grocery">Oziq-ovqat va Supermarket</option>
+                      <option value="electronics">Telefon va Texnika ustaxonasi</option>
+                      <option value="clothing">Kiyim-kechak</option>
+                      <option value="construction">Qurilish mollari</option>
+                      <option value="home">Maishiy texnika va Mebel</option>
+                      <option value="other">Go'zallik saloni va Boshqa xizmatlar</option>
+                    </select></div>
+                    <div class="field"><label for="post-title">E'lon sarlavhasi</label><input id="post-title" name="title" required></div>
+                    <div class="field"><label for="post-description">Tavsif</label><textarea id="post-description" name="description"></textarea></div>
+                    <div class="field"><label for="post-district">Tuman</label><select id="post-district" name="district" required></select></div>
+                    <div class="field"><label for="post-address">Manzil</label><input id="post-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
+                    <button class="button" id="post-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
+                    <div class="status" id="post-location-status" role="status" hidden></div>
+                    <div class="row">
+                      <div class="field"><label for="post-latitude">Kenglik (latitude)</label><input id="post-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
+                      <div class="field"><label for="post-longitude">Uzunlik (longitude)</label><input id="post-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
+                    </div>
+                    <div class="row">
+                      <div class="field"><label for="post-opens">Ochilish vaqti</label><input id="post-opens" name="opens" type="time" value="09:00" required></div>
+                      <div class="field"><label for="post-closes">Yopilish vaqti</label><input id="post-closes" name="closes" type="time" value="18:00" required></div>
+                    </div>
+                    <label><input name="open24Hours" type="checkbox" style="width:auto;min-height:0;margin-right:6px">24/7 Tun-u kun</label>
+                    <div class="field"><label for="post-video">Haqiqiy video (ixtiyoriy)</label><input id="post-video" name="video" type="file" accept="video/*" capture="environment"></div>
+                    <div class="field"><label for="post-exterior">Do'kon tashqi ko'rinishi · 90° foto</label><input id="post-exterior" name="exterior" type="file" accept="image/*" capture="environment"></div>
+                    <div class="field"><label for="post-interior">Do'kon ichki ko'rinishi · 90° foto</label><input id="post-interior" name="interior" type="file" accept="image/*" capture="environment"></div>
+                    <button class="button gold" type="submit">E'lonni yuborish · 1 oy bepul</button>
+                  </form>
+                  <div class="status" id="post-status" role="status" hidden></div>
+                </article>
+              </div>
             </div>
-            <div class="field"><label for="pharmacy-medicine">Dori nomi</label><input id="pharmacy-medicine" name="medicine" required></div>
-            <div class="row">
-              <div class="field"><label for="pharmacy-price">Dori narxi (so'm)</label><input id="pharmacy-price" name="price" type="number" min="1" required></div>
-              <div class="field"><label for="pharmacy-courier">Kuryer narxi (so'm)</label><input id="pharmacy-courier" name="courierFee" type="number" min="0" required></div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion data-post-category="grocery">
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-shop-panel">
+              <span>🏪 Do'kon qo'shish</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-shop-panel" hidden></div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-pharmacy-panel">
+              <span>💊 Dorixona qo'shish</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-pharmacy-panel" hidden>
+              <article class="card">
+                <form id="pharmacy-form" class="stack">
+                  <div class="field"><label for="pharmacy-name">Dorixona nomi</label><input id="pharmacy-name" name="name" required></div>
+                  <div class="field"><label for="pharmacy-district">Tuman</label><select id="pharmacy-district" name="district" required></select></div>
+                  <div class="field"><label for="pharmacy-address">Manzil</label><input id="pharmacy-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
+                  <button class="button" id="pharmacy-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
+                  <div class="status" id="pharmacy-location-status" role="status" hidden></div>
+                  <div class="row">
+                    <div class="field"><label for="pharmacy-latitude">Kenglik (latitude)</label><input id="pharmacy-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
+                    <div class="field"><label for="pharmacy-longitude">Uzunlik (longitude)</label><input id="pharmacy-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
+                  </div>
+                  <div class="field"><label for="pharmacy-medicine">Dori nomi</label><input id="pharmacy-medicine" name="medicine" required></div>
+                  <div class="row">
+                    <div class="field"><label for="pharmacy-price">Dori narxi (so'm)</label><input id="pharmacy-price" name="price" type="number" min="1" required></div>
+                    <div class="field"><label for="pharmacy-courier">Kuryer narxi (so'm)</label><input id="pharmacy-courier" name="courierFee" type="number" min="0" required></div>
+                  </div>
+                  <div class="row">
+                    <div class="field"><label for="pharmacy-opens">Ochilish vaqti</label><input id="pharmacy-opens" name="opens" type="time" value="09:00" required></div>
+                    <div class="field"><label for="pharmacy-closes">Yopilish vaqti</label><input id="pharmacy-closes" name="closes" type="time" value="18:00" required></div>
+                  </div>
+                  <label><input name="open24Hours" type="checkbox" style="width:auto;min-height:0;margin-right:6px">24/7 Tun-u kun</label>
+                  <button class="button gold" type="submit">Dorixona ma'lumotini saqlash</button>
+                </form>
+                <div class="status" id="pharmacy-status" role="status" hidden></div>
+              </article>
             </div>
-            <div class="row">
-              <div class="field"><label for="pharmacy-opens">Ochilish vaqti</label><input id="pharmacy-opens" name="opens" type="time" value="09:00" required></div>
-              <div class="field"><label for="pharmacy-closes">Yopilish vaqti</label><input id="pharmacy-closes" name="closes" type="time" value="18:00" required></div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-hall-panel">
+              <span>🏛️ To'yxona qo'shish</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-hall-panel" hidden>
+              <article class="card">
+                <form id="hall-form" class="stack">
+                  <div class="field"><label for="hall-name">To'yxona nomi</label><input id="hall-name" name="name" required></div>
+                  <div class="field"><label for="hall-district">Tuman</label><select id="hall-district" name="district" required></select></div>
+                  <div class="field"><label for="hall-address">Manzil</label><input id="hall-address" name="address" required></div>
+                  <div class="row">
+                    <div class="field"><label for="hall-morning-price">Ertalab narxi (so'm)</label><input id="hall-morning-price" name="morningPrice" type="number" min="1000" step="1000" required></div>
+                    <div class="field"><label for="hall-evening-price">Kechki narxi (so'm)</label><input id="hall-evening-price" name="eveningPrice" type="number" min="1000" step="1000" required></div>
+                  </div>
+                  <button class="button gold" type="submit">Zalni ro'yxatdan o'tkazish</button>
+                </form>
+                <div class="status" id="hall-form-status" role="status" hidden></div>
+              </article>
             </div>
-            <label><input name="open24Hours" type="checkbox" style="width:auto;min-height:0;margin-right:6px">24/7 Tun-u kun</label>
-            <button class="button gold" type="submit">Dorixona ma'lumotini saqlash</button>
-          </form>
-          <div class="status" id="pharmacy-status" role="status" hidden></div>
-        </article>
-        <article class="card">
-          <h2>Avto xizmat egasi: e'lon joylash</h2>
-          <p class="muted">O'zingizga tegishli xizmatni tanlang. E'lon hudud filtrlari bilan Avto Xizmatlar bo'limida ko'rinadi.</p>
-          <form id="auto-form" class="stack">
-            <div class="field"><label for="auto-category">Xizmat turi</label><select id="auto-category" name="category" required><option value="wedding">To'y kortejlari</option><option value="cargo">Yuk tashish</option><option value="special">Maxsus texnika</option><option value="bus">Mikroavtobus / Avtobus</option></select></div>
-            <div class="field"><label for="auto-vehicle">Transport / texnika</label><select id="auto-vehicle" name="vehicle" required></select></div>
-            <div class="field"><label for="auto-name">Xizmat yoki transport nomi</label><input id="auto-name" name="name" placeholder="Masalan: Denovdagi Malibu korteji" required></div>
-            <div class="field"><label for="auto-district">Tuman / shahar</label><select id="auto-district" name="district" required></select></div>
-            <div class="field"><label for="auto-address">Manzil / xizmat ko'rsatish hududi</label><input id="auto-address" name="address" required></div>
-            <div class="field"><label for="auto-phone">Bog'lanish telefoni</label><input id="auto-phone" name="phone" type="tel" autocomplete="tel" placeholder="+998 90 123 45 67" required></div>
-            <div class="row">
-              <div class="field"><label for="auto-hourly-price">Soatlik narx (so'm)</label><input id="auto-hourly-price" name="hourlyPrice" type="number" min="1000" step="1000" required></div>
-              <div class="field"><label for="auto-daily-price">Kunlik narx (so'm)</label><input id="auto-daily-price" name="dailyPrice" type="number" min="1000" step="1000" required></div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-auto-panel">
+              <span>🚗 Avto xizmat egasi: e'lon joylash</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-auto-panel" hidden>
+              <article class="card">
+                <p class="muted">O'zingizga tegishli xizmatni tanlang. E'lon hudud filtrlari bilan Avto Xizmatlar bo'limida ko'rinadi.</p>
+                <form id="auto-form" class="stack">
+                  <div class="field"><label for="auto-category">Xizmat turi</label><select id="auto-category" name="category" required><option value="wedding">To'y kortejlari</option><option value="cargo">Yuk tashish</option><option value="special">Maxsus texnika</option><option value="bus">Mikroavtobus / Avtobus</option></select></div>
+                  <div class="field"><label for="auto-vehicle">Transport / texnika</label><select id="auto-vehicle" name="vehicle" required></select></div>
+                  <div class="field"><label for="auto-name">Xizmat yoki transport nomi</label><input id="auto-name" name="name" placeholder="Masalan: Denovdagi Malibu korteji" required></div>
+                  <div class="field"><label for="auto-district">Tuman / shahar</label><select id="auto-district" name="district" required></select></div>
+                  <div class="field"><label for="auto-address">Manzil / xizmat ko'rsatish hududi</label><input id="auto-address" name="address" required></div>
+                  <div class="field"><label for="auto-phone">Bog'lanish telefoni</label><input id="auto-phone" name="phone" type="tel" autocomplete="tel" placeholder="+998 90 123 45 67" required></div>
+                  <div class="row">
+                    <div class="field"><label for="auto-hourly-price">Soatlik narx (so'm)</label><input id="auto-hourly-price" name="hourlyPrice" type="number" min="1000" step="1000" required></div>
+                    <div class="field"><label for="auto-daily-price">Kunlik narx (so'm)</label><input id="auto-daily-price" name="dailyPrice" type="number" min="1000" step="1000" required></div>
+                  </div>
+                  <div class="field"><label for="auto-description">Qo'shimcha ma'lumot (ixtiyoriy)</label><textarea id="auto-description" name="description"></textarea></div>
+                  <button class="button gold" type="submit">Avto xizmat e'lonini joylash</button>
+                </form>
+                <div class="status" id="auto-form-status" role="status" hidden></div>
+              </article>
             </div>
-            <div class="field"><label for="auto-description">Qo'shimcha ma'lumot (ixtiyoriy)</label><textarea id="auto-description" name="description"></textarea></div>
-            <button class="button gold" type="submit">Avto xizmat e'lonini joylash</button>
-          </form>
-          <div class="status" id="auto-form-status" role="status" hidden></div>
-        </article>
-        <article class="card">
-          <h2>Haqiqiy video yoki do'kon e'loni</h2>
-          <p class="muted">Do'koningiz uchun tashqi va ichki ko'rinish rasmlarini, shuningdek videoni yuklang. Suratlarni telefon kamerasi bilan oling.</p>
-          <form id="post-form" class="stack">
-            <div class="field"><label for="post-category">Kategoriya</label><select id="post-category" name="category" required>
-              <option value="grocery">Oziq-ovqat va Supermarket</option>
-              <option value="electronics">Telefon va Texnika ustaxonasi</option>
-              <option value="clothing">Kiyim-kechak</option>
-              <option value="construction">Qurilish mollari</option>
-              <option value="home">Maishiy texnika va Mebel</option>
-              <option value="other">Go'zallik saloni va Boshqa xizmatlar</option>
-            </select></div>
-            <div class="field"><label for="post-title">E'lon sarlavhasi</label><input id="post-title" name="title" required></div>
-            <div class="field"><label for="post-description">Tavsif</label><textarea id="post-description" name="description"></textarea></div>
-            <div class="field"><label for="post-district">Tuman</label><select id="post-district" name="district" required></select></div>
-            <div class="field"><label for="post-address">Manzil</label><input id="post-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
-            <button class="button" id="post-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
-            <div class="status" id="post-location-status" role="status" hidden></div>
-            <div class="row">
-              <div class="field"><label for="post-latitude">Kenglik (latitude)</label><input id="post-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
-              <div class="field"><label for="post-longitude">Uzunlik (longitude)</label><input id="post-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion data-post-category="other">
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-service-panel">
+              <span>🛠️ Usta / Xizmat ko'rsatuvchi qo'shish</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-service-panel" hidden></div>
+          </section>
+          <section class="profile-accordion-item" data-profile-accordion>
+            <button class="profile-accordion-toggle" type="button" aria-expanded="false" aria-controls="profile-listings-panel">
+              <span>📋 Mening e'lonlarim</span><span class="profile-accordion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div class="profile-accordion-panel" id="profile-listings-panel" hidden>
+              <article class="card"><div class="profile-listings" id="profile-listings" aria-live="polite"></div></article>
             </div>
-            <div class="row">
-              <div class="field"><label for="post-opens">Ochilish vaqti</label><input id="post-opens" name="opens" type="time" value="09:00" required></div>
-              <div class="field"><label for="post-closes">Yopilish vaqti</label><input id="post-closes" name="closes" type="time" value="18:00" required></div>
-            </div>
-            <label><input name="open24Hours" type="checkbox" style="width:auto;min-height:0;margin-right:6px">24/7 Tun-u kun</label>
-            <div class="field"><label for="post-video">Haqiqiy video (ixtiyoriy)</label><input id="post-video" name="video" type="file" accept="video/*" capture="environment"></div>
-            <div class="field"><label for="post-exterior">Do'kon tashqi ko'rinishi · 90° foto</label><input id="post-exterior" name="exterior" type="file" accept="image/*" capture="environment"></div>
-            <div class="field"><label for="post-interior">Do'kon ichki ko'rinishi · 90° foto</label><input id="post-interior" name="interior" type="file" accept="image/*" capture="environment"></div>
-            <button class="button gold" type="submit">E'lonni yuborish · 1 oy bepul</button>
-          </form>
-          <div class="status" id="post-status" role="status" hidden></div>
-        </article>
+          </section>
+        </div>
         <div class="status" id="profile-status" role="status" hidden></div>
       </section>
     </main>
@@ -911,6 +971,50 @@
       refreshListingStatuses();
       setInterval(refreshListingStatuses,60000);
 
+      const profileAccordionItems = $$("[data-profile-accordion]");
+      function setProfileAccordion(selected, shouldOpen) {
+        profileAccordionItems.forEach(item => {
+          const button = item.querySelector(".profile-accordion-toggle");
+          const panel = item.querySelector(".profile-accordion-panel");
+          const opening = item === selected && shouldOpen;
+          const wasOpen = button.getAttribute("aria-expanded") === "true";
+          if (opening && item.dataset.postCategory) {
+            const category = item.dataset.postCategory;
+            $("#post-form-content").parentElement !== panel && panel.append($("#post-form-content"));
+            $("#post-category").value = category;
+            $("#post-form-description").textContent = category === "grocery"
+              ? "Do'koningiz uchun tashqi va ichki ko'rinish rasmlarini, shuningdek videoni yuklang. Suratlarni telefon kamerasi bilan oling."
+              : "Usta yoki xizmatlaringiz haqida e'lon joylang. Kategoriya sifatida “Boshqa xizmatlar” tanlandi.";
+          } else if (opening && item === profileAccordionItems[0]) {
+            const postPanel = item.querySelector(".profile-accordion-panel");
+            $("#post-form-content").parentElement !== postPanel && postPanel.append($("#post-form-content"));
+            $("#post-form-description").textContent = "Do'koningiz uchun tashqi va ichki ko'rinish rasmlarini, shuningdek videoni yuklang. Suratlarni telefon kamerasi bilan oling.";
+          }
+          if (opening === wasOpen) return;
+          button.setAttribute("aria-expanded", String(opening));
+          if (opening) panel.hidden = false;
+          const currentHeight = opening ? 0 : panel.getBoundingClientRect().height;
+          panel.getAnimations().forEach(animation => animation.cancel());
+          panel.style.height = `${currentHeight}px`;
+          panel.style.overflow = "hidden";
+          const targetHeight = opening ? panel.scrollHeight : 0;
+          const animation = panel.animate(
+            [{height: `${currentHeight}px`,opacity: opening ? 0 : 1}, {height: `${targetHeight}px`,opacity: opening ? 1 : 0}],
+            {duration: 220,easing: "ease"}
+          );
+          animation.onfinish = () => {
+            panel.hidden = !opening;
+            panel.style.height = "";
+            panel.style.overflow = "";
+          };
+        });
+      }
+      profileAccordionItems.forEach(item => {
+        item.querySelector(".profile-accordion-toggle").addEventListener("click", event => {
+          const shouldOpen = event.currentTarget.getAttribute("aria-expanded") !== "true";
+          setProfileAccordion(item, shouldOpen);
+        });
+      });
       $$("[data-panel]").forEach(button => button.addEventListener("click", () => {
         if (!currentUser()) {
           updateAuthGate();
@@ -965,6 +1069,10 @@
       $("#open-auth").addEventListener("click", () => {
         if (currentUser()) document.querySelector('[data-panel="profile-panel"]').click();
       });
+      $("#hall-profile-link").addEventListener("click", () => {
+        document.querySelector('[data-panel="profile-panel"]').click();
+        setProfileAccordion(profileAccordionItems[3], true);
+      });
       $("#logout").addEventListener("click", () => {
         localStorage.removeItem(STORAGE.user);
         refreshProfile();
@@ -978,6 +1086,7 @@
           return;
         }
         document.querySelector('[data-panel="profile-panel"]').click();
+        setProfileAccordion(profileAccordionItems[0], true);
         $("#post-title").focus();
       });
       $("#open-chat").addEventListener("click", () => openModal("chat-modal"));
@@ -1166,6 +1275,7 @@
         if (continueToPost) {
           continueToPost = false;
           document.querySelector('[data-panel="profile-panel"]').click();
+          setProfileAccordion(profileAccordionItems[0], true);
           $("#post-title").focus();
         }
         setTimeout(() => closeModal("auth-modal"), 900);
@@ -1300,11 +1410,11 @@
         try {
           save(STORAGE.halls,halls);
           form.reset();
-          showStatus($("#hall-status"), "To'yxona va narxlar ushbu brauzerda saqlandi.", "success");
+          showStatus($("#hall-form-status"), "To'yxona va narxlar ushbu brauzerda saqlandi.", "success");
           loadHalls();
           renderFeed();
         } catch {
-          showStatus($("#hall-status"), "Zalni brauzer xotirasiga saqlab bo'lmadi.", "error");
+          showStatus($("#hall-form-status"), "Zalni brauzer xotirasiga saqlab bo'lmadi.", "error");
         }
       });
 
