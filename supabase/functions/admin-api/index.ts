@@ -58,6 +58,13 @@ Deno.serve(async request => {
       return response({ settings });
     }
 
+    if (body.action === "public-user-status") {
+      const personalId = String(body.personalId || "");
+      if (!/^[0-9]{6}$/.test(personalId)) return response({ error: "Invalid personal ID." }, 400);
+      const profiles = await rest(`profiles?select=is_blocked&personal_id=eq.${personalId}&limit=1`);
+      return response({ blocked: Boolean(profiles?.[0]?.is_blocked) });
+    }
+
     if (body.action === "login") {
       const email = String(body.email || "").trim().toLowerCase();
       const pin = String(body.pin || "");

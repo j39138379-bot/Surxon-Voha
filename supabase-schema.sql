@@ -92,6 +92,11 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles
+  add column if not exists is_premium boolean not null default false,
+  add column if not exists plan text not null default 'FREE',
+  add column if not exists is_blocked boolean not null default false;
+
 create table if not exists public.balance_adjustments (
   id uuid primary key default gen_random_uuid(),
   personal_id char(6) not null references public.profiles(personal_id) on delete cascade,
@@ -178,6 +183,15 @@ create table if not exists public.platform_settings (
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+alter table public.platform_settings
+  drop constraint if exists platform_settings_key_check;
+alter table public.platform_settings
+  add constraint platform_settings_key_check check (key in (
+    'taxi_status', 'announcement',
+    'module_gps', 'module_music', 'module_weather', 'module_feed',
+    'module_wedding', 'module_market', 'module_auto'
+  ));
 
 create table if not exists public.ai_audit_logs (
   id uuid primary key default gen_random_uuid(),
@@ -415,7 +429,7 @@ begin
   if not public.admin_session_valid(p_session_token) then
     raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
   end if;
-  if p_personal_id !~ '^[0-9]{6}$' then
+  if p_personal_id is null or p_personal_id !~ '^[0-9]{6}$' then
     raise exception 'Personal ID must contain six digits.';
   end if;
 
@@ -481,6 +495,122 @@ begin
 end;
 $$;
 
+create or replace function public.admin_control_list_users(p_session_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'personal_id', personal_id,
+      'name', name,
+      'district', district,
+      'is_premium', is_premium,
+      'plan', plan,
+      'is_blocked', is_blocked
+    ) order by personal_id)
+    from public.profiles
+  ), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.admin_control_set_premium(
+  p_session_token text,
+  p_personal_id char(6),
+  p_name text default '',
+  p_email text default null,
+  p_provider text default 'gmail',
+  p_identity text default '',
+  p_district text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_profile public.profiles;
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+  if p_personal_id is null or p_personal_id !~ '^[0-9]{6}$' then
+    raise exception 'Personal ID must contain six digits.';
+  end if;
+
+  update public.profiles
+  set is_premium = true, plan = 'VIP', bonus_coins = bonus_coins + 100
+  where personal_id = p_personal_id
+  returning * into updated_profile;
+  if not found then
+    if nullif(btrim(coalesce(p_name,'')), '') is null then return null; end if;
+    insert into public.profiles (
+      personal_id,name,email,provider,identity,district,is_premium,plan,bonus_coins
+    ) values (
+      p_personal_id,btrim(p_name),nullif(btrim(coalesce(p_email,'')), ''),
+      coalesce(nullif(btrim(p_provider),''),'gmail'),coalesce(p_identity,''),
+      coalesce(p_district,''),true,'VIP',100
+    )
+    returning * into updated_profile;
+  end if;
+  insert into public.balance_adjustments (personal_id,field,amount)
+  values (p_personal_id,'bonus_coins',100);
+
+  return jsonb_build_object(
+    'personal_id', updated_profile.personal_id,
+    'is_premium', updated_profile.is_premium,
+    'plan', updated_profile.plan,
+    'bonus_coins', updated_profile.bonus_coins
+  );
+end;
+$$;
+
+create or replace function public.admin_control_set_blocked(
+  p_session_token text,
+  p_personal_id char(6),
+  p_is_blocked boolean,
+  p_name text default '',
+  p_email text default null,
+  p_provider text default 'gmail',
+  p_identity text default '',
+  p_district text default ''
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.admin_session_valid(p_session_token) then
+    raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
+  end if;
+  if p_personal_id is null or p_personal_id !~ '^[0-9]{6}$'
+     or p_personal_id = '000000' or p_is_blocked is null then
+    raise exception 'Invalid user block command.';
+  end if;
+
+  update public.profiles
+  set is_blocked = p_is_blocked
+  where personal_id = p_personal_id;
+  if found then return true; end if;
+  if nullif(btrim(coalesce(p_name,'')), '') is null then return false; end if;
+  insert into public.profiles (
+    personal_id,name,email,provider,identity,district,is_blocked
+  ) values (
+    p_personal_id,btrim(p_name),nullif(btrim(coalesce(p_email,'')), ''),
+    coalesce(nullif(btrim(p_provider),''),'gmail'),coalesce(p_identity,''),
+    coalesce(p_district,''),p_is_blocked
+  );
+  return true;
+end;
+$$;
+
 create or replace function public.admin_setting_update(
   p_session_token text,
   p_key text,
@@ -499,10 +629,20 @@ begin
     raise exception 'Admin session expired. Sign in again.' using errcode = '28000';
   end if;
   value_text := p_value #>> '{}';
-  if p_key not in ('taxi_status', 'announcement')
-     or jsonb_typeof(p_value) <> 'string'
-     or (p_key = 'taxi_status' and value_text not in ('active', 'maintenance'))
-     or (p_key = 'announcement' and char_length(value_text) > 240) then
+  if p_key not in (
+       'taxi_status', 'announcement',
+       'module_gps', 'module_music', 'module_weather', 'module_feed',
+       'module_wedding', 'module_market', 'module_auto'
+     )
+     or (p_key = 'taxi_status' and (
+       jsonb_typeof(p_value) is distinct from 'string'
+       or value_text not in ('active', 'maintenance')
+     ))
+     or (p_key = 'announcement' and (
+       jsonb_typeof(p_value) is distinct from 'string'
+       or char_length(value_text) > 240
+     ))
+     or (p_key like 'module_%' and jsonb_typeof(p_value) is distinct from 'boolean') then
     raise exception 'Invalid setting.';
   end if;
 
@@ -537,6 +677,9 @@ revoke all on function public.admin_listing_set_verified(text, uuid, boolean) fr
 revoke all on function public.admin_listing_delete(text, uuid) from public, anon, authenticated;
 revoke all on function public.admin_user_lookup(text, char) from public, anon, authenticated;
 revoke all on function public.admin_user_adjust(text, char, text, bigint) from public, anon, authenticated;
+revoke all on function public.admin_control_list_users(text) from public, anon, authenticated;
+revoke all on function public.admin_control_set_premium(text, char, text, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.admin_control_set_blocked(text, char, boolean, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.admin_setting_update(text, text, jsonb) from public, anon, authenticated;
 revoke all on function public.admin_logout(text) from public, anon, authenticated;
 grant execute on function public.verify_admin_login(text, text) to anon, authenticated;
@@ -548,5 +691,8 @@ grant execute on function public.admin_listing_set_verified(text, uuid, boolean)
 grant execute on function public.admin_listing_delete(text, uuid) to anon, authenticated;
 grant execute on function public.admin_user_lookup(text, char) to anon, authenticated;
 grant execute on function public.admin_user_adjust(text, char, text, bigint) to anon, authenticated;
+grant execute on function public.admin_control_list_users(text) to anon, authenticated;
+grant execute on function public.admin_control_set_premium(text, char, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_control_set_blocked(text, char, boolean, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.admin_setting_update(text, text, jsonb) to anon, authenticated;
 grant execute on function public.admin_logout(text) to anon, authenticated;

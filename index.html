@@ -100,6 +100,13 @@
     .sentinel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
     .sentinel-metric{border:1px solid #3e4d5d;border-radius:11px;padding:10px;background:#10151b}
     .sentinel-metric strong{display:block;color:#9ec8ef;font-size:20px}
+    .sentinel-command-center{border-top:1px solid #3e4d5d;margin-top:18px;padding-top:16px}
+    .sentinel-quick-actions{margin-top:10px}
+    .sentinel-console{display:grid;gap:7px;max-height:300px;overflow:auto;margin-top:12px;padding:12px;border:1px solid #3e4d5d;border-radius:11px;background:#090d11;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+    .sentinel-console:empty::before{content:"Buyruq natijalari shu yerda ko'rinadi.";color:var(--muted)}
+    .sentinel-console-entry{border-bottom:1px solid #26313c;padding-bottom:7px}
+    .sentinel-console-entry:last-child{border-bottom:0;padding-bottom:0}
+    [data-module-disabled="true"]{display:none!important}
     .premium-preview{border-color:#80652c!important;background:linear-gradient(145deg,#292318,#151519 72%)}
     .premium-preview-list{display:grid;gap:8px;margin:10px 0}
     .premium-preview-item{border:1px solid #5f5129;border-radius:10px;padding:9px 11px;color:#eadb9a}
@@ -182,8 +189,8 @@
     .music-player strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .music-player audio{width:100%;height:34px}
     .sentinel-panel[hidden]{display:none!important}
-    #owner-sentinel-panel{display:none}
-    #owner-sentinel-panel:not([hidden]){display:block}
+    #owner-sentinel-panel{display:none!important}
+    #owner-sentinel-panel:not([hidden])[data-owner-visible="true"]{display:block!important}
     @media(min-width:520px){.weather-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     .settings-avatar-wrap{display:flex;align-items:center;gap:14px}
     .settings-avatar{width:112px;height:112px;border:3px solid var(--gold);border-radius:50%;display:grid;place-items:center;font-size:58px;background:var(--panel-2);overflow:hidden}
@@ -213,13 +220,13 @@
       <section class="tab-panel" id="feed-panel" aria-labelledby="feed-title">
         <h1 id="feed-title">Lenta &amp; AI</h1>
         <p class="muted">Feruza AI orqali qidiring yoki haqiqiy e'lonlarni ko'ring.</p>
-        <article class="card weather-card" aria-labelledby="weather-title">
+        <article class="card weather-card" data-app-module="ob-havo" aria-labelledby="weather-title">
           <div class="weather-heading"><h2 id="weather-title">🌤️ Ob-havo · Surxondaryo</h2><button class="button small" type="button" id="weather-refresh">Yangilash</button></div>
           <p class="muted">15 tuman va shahardagi joriy harorat · Open-Meteo</p>
           <div class="status" id="weather-status" role="status" aria-live="polite">Ob-havo yuklanmoqda...</div>
           <div class="weather-grid" id="weather-grid" aria-live="polite"></div>
         </article>
-        <article class="card" aria-labelledby="music-title">
+        <article class="card" data-app-module="music" aria-labelledby="music-title">
           <h2 id="music-title">🎵 Surxon Music</h2>
           <p class="muted">Surxondaryo xalq qo'shiqlari va baxshichilik ijrolari. Audio havola yoki fayl orqali ulashing.</p>
           <form id="music-search" class="searchbar">
@@ -238,6 +245,7 @@
             <button class="button gold" type="submit">➕ Musiqa / Audio joylash</button>
           </form>
         </article>
+        <div data-app-module="lenta">
         <form class="searchbar" id="feed-search">
           <label class="sr-only" for="feed-query">Feruza AI qidiruvi</label>
           <input id="feed-query" placeholder="Feruza AI: xizmat yoki joy qidiring" required>
@@ -266,9 +274,10 @@
           </div>
           <button class="button gold" type="button" id="first-post" style="width:100%;margin-top:12px">Birinchi haqiqiy video yoki do'konni joylash · 1 oy bepul</button>
         </article>
+        </div>
       </section>
 
-      <section class="tab-panel" id="wedding-panel" aria-labelledby="wedding-title" hidden>
+      <section class="tab-panel" id="wedding-panel" data-app-module="toyxona" aria-labelledby="wedding-title" hidden>
         <h1 id="wedding-title">To'yxona</h1>
         <p class="muted">Keyingi 30 kun uchun ertalabki va kechki bandlik.</p>
         <div class="legend"><span>Bo'sh</span><span class="busy">Zaynet</span></div>
@@ -279,7 +288,7 @@
         </article>
       </section>
 
-      <section class="tab-panel" id="market-panel" aria-labelledby="market-title" hidden>
+      <section class="tab-panel" id="market-panel" data-app-module="market" aria-labelledby="market-title" hidden>
         <h1 id="market-title">Market &amp; Xizmatlar</h1>
         <p class="muted">Yaqin atrofdagi do'kon, dorixona va xizmatlarni toping.</p>
         <div class="category-pills" role="group" aria-label="Market kategoriyalari">
@@ -305,7 +314,7 @@
           <div class="status" id="medicine-status" role="status" hidden></div>
           <div class="result-list" id="medicine-results"></div>
         </article>
-        <article class="card">
+        <article class="card" data-app-module="gps">
           <h2>GPS masofa va yo'l haqi</h2>
           <p class="muted">GPS yoki tuman markazlari koordinatalaridan masofani hisoblang.</p>
           <div class="field"><label for="origin-district">GPS ishlamasa, jo'nash tumani</label><select id="origin-district" required></select></div>
@@ -321,7 +330,7 @@
         </article>
       </section>
 
-      <section class="tab-panel" id="auto-panel" aria-labelledby="auto-title" hidden>
+      <section class="tab-panel" id="auto-panel" data-app-module="avto" aria-labelledby="auto-title" hidden>
         <h1 id="auto-title">Avto Xizmatlar</h1>
         <p class="muted">Surxondaryoning barcha 15 tumani va shahridagi egalar joylagan xizmatlar.</p>
         <div class="status taxi-status" id="taxi-service-status" role="status">🚕 Taksi moduli alohida yangilanmoqda — tez kunda!</div>
@@ -390,8 +399,8 @@
                     <div class="field"><label for="post-description">Tavsif</label><textarea id="post-description" name="description"></textarea></div>
                     <div class="field"><label for="post-district">Tuman</label><select id="post-district" name="district" required></select></div>
                     <div class="field"><label for="post-address">Manzil</label><input id="post-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
-                    <button class="button" id="post-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
-                    <div class="status" id="post-location-status" role="status" hidden></div>
+                    <button class="button" id="post-location-button" data-app-module="gps" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
+                    <div class="status" id="post-location-status" data-app-module="gps" role="status" hidden></div>
                     <div class="row">
                       <div class="field"><label for="post-latitude">Kenglik (latitude)</label><input id="post-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
                       <div class="field"><label for="post-longitude">Uzunlik (longitude)</label><input id="post-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
@@ -427,8 +436,8 @@
                   <div class="field"><label for="pharmacy-name">Dorixona nomi</label><input id="pharmacy-name" name="name" required></div>
                   <div class="field"><label for="pharmacy-district">Tuman</label><select id="pharmacy-district" name="district" required></select></div>
                   <div class="field"><label for="pharmacy-address">Manzil</label><input id="pharmacy-address" name="address" placeholder="Ko'cha, mo'ljal" required></div>
-                  <button class="button" id="pharmacy-location-button" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
-                  <div class="status" id="pharmacy-location-status" role="status" hidden></div>
+                  <button class="button" id="pharmacy-location-button" data-app-module="gps" type="button">📍 Hozirgi GPS nuqtani belgilash</button>
+                  <div class="status" id="pharmacy-location-status" data-app-module="gps" role="status" hidden></div>
                   <div class="row">
                     <div class="field"><label for="pharmacy-latitude">Kenglik (latitude)</label><input id="pharmacy-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Masalan: 37.224"></div>
                     <div class="field"><label for="pharmacy-longitude">Uzunlik (longitude)</label><input id="pharmacy-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Masalan: 67.278"></div>
@@ -570,7 +579,7 @@
             </div>
           </section>
           <article class="card sentinel-panel" id="owner-sentinel-panel" hidden>
-            <h2>🛡️ SV Sentinel AI — Yashirin Kuzatuv Tizimi</h2>
+            <h2>🛡️ SV Sentinel AI — Ovozli va Matnli AI Nazorat Markazi</h2>
             <p class="muted">Faqat asoschi uchun yopiq monitoring paneli. Ko'rsatkichlar ushbu brauzer xotirasidagi ma'lumotlar bilan cheklangan.</p>
             <div class="sentinel-grid">
               <div class="sentinel-metric"><span class="muted">Jonli foydalanuvchilar</span><strong id="sentinel-users">0</strong></div>
@@ -582,6 +591,32 @@
             </div>
             <button class="button gold" type="button" id="sentinel-repair" style="width:100%;margin-top:12px">🔍 Tizimni Tahlil Qilish &amp; Avto-Tuzatish</button>
             <div class="status" id="sentinel-repair-status" role="status" aria-live="polite" hidden></div>
+            <section class="sentinel-command-center">
+              <h3>Ovozli va Matnli AI Nazorat Markazi</h3>
+              <p class="muted">Masofaviy amallar egasining server tekshirgan Admin PIN sessiyasini talab qiladi.</p>
+              <form id="sentinel-admin-login-form" class="stack">
+                <div class="field"><label for="sentinel-admin-pin">Admin PIN</label><input id="sentinel-admin-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required></div>
+                <div class="row"><button class="button gold" type="submit">🔐 Xavfsiz ulanish</button><button class="button" id="sentinel-admin-logout" type="button" hidden>Chiqish</button></div>
+              </form>
+              <div class="status" id="sentinel-auth-status" role="status" aria-live="polite" hidden></div>
+              <div id="sentinel-command-tools" hidden>
+                <form id="sentinel-command-form" class="stack">
+                  <label class="sr-only" for="sentinel-command-input">AI boshqaruv buyrug'i</label>
+                  <input id="sentinel-command-input" type="text" placeholder="Buyruq yozing yoki 🎙️ bosing..." autocomplete="off">
+                  <div class="row">
+                    <button class="button" id="sentinel-voice" type="button">🎙️ Ovozli buyruq</button>
+                    <button class="button gold" type="submit">⚡ Bajarish</button>
+                  </div>
+                </form>
+                <div class="row sentinel-quick-actions" aria-label="Tezkor buyruqlar">
+                  <button class="button small" type="button" data-sentinel-command="foydalanuvchilar">Foydalanuvchilar</button>
+                  <button class="button small" type="button" data-sentinel-command="tizimni tekshir">Tizimni tekshir</button>
+                  <button class="button small" type="button" data-sentinel-command="gps ni to'xtat">GPS ni to'xtat</button>
+                  <button class="button small" type="button" data-sentinel-command="gps ni yoq">GPS ni yoq</button>
+                </div>
+                <div class="sentinel-console" id="sentinel-console" role="log" aria-live="polite" aria-relevant="additions"></div>
+              </div>
+            </section>
           </article>
         </div>
         <div class="status" id="profile-status" role="status" hidden></div>
@@ -590,10 +625,10 @@
     <footer class="site-footer"><a href="./privacy.html">Maxfiylik siyosati / Privacy Policy</a></footer>
   </div>
   <nav class="bottom-nav" aria-label="Asosiy bo'limlar" hidden>
-    <button class="nav-button" type="button" data-panel="feed-panel" aria-current="page"><span class="icon">◉</span><span>Lenta &amp; AI</span></button>
-    <button class="nav-button" type="button" data-panel="wedding-panel"><span class="icon">♧</span><span>To'yxona</span></button>
-    <button class="nav-button" type="button" data-panel="market-panel"><span class="icon">🛍️</span><span>Market &amp; Xizmatlar</span></button>
-    <button class="nav-button" type="button" data-panel="auto-panel"><span class="icon">🚘</span><span>Avto Xizmatlar</span></button>
+    <button class="nav-button" type="button" data-panel="feed-panel" data-app-module="lenta" aria-current="page"><span class="icon">◉</span><span>Lenta &amp; AI</span></button>
+    <button class="nav-button" type="button" data-panel="wedding-panel" data-app-module="toyxona"><span class="icon">♧</span><span>To'yxona</span></button>
+    <button class="nav-button" type="button" data-panel="market-panel" data-app-module="market"><span class="icon">🛍️</span><span>Market &amp; Xizmatlar</span></button>
+    <button class="nav-button" type="button" data-panel="auto-panel" data-app-module="avto"><span class="icon">🚘</span><span>Avto Xizmatlar</span></button>
     <button class="nav-button" type="button" data-panel="profile-panel"><span class="icon">♙</span><span>Profil &amp; Hamyon</span></button>
   </nav>
   <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish" hidden><span class="avatar-face" id="avatar-face" aria-hidden="true">👩</span><span class="avatar-name" id="avatar-name">Turg'unoy</span></button>
@@ -707,8 +742,47 @@
         pharmacies:"surxon-pharmacies",autoServices:"surxon-auto-services",
         socialPosts:"surxon-social-posts",musicPosts:"surxon-music-posts",blacklist:"surxon-blacklist",
         settings:"surxon-settings",language:"surxon-language",theme:"surxon-theme",
-        contactChats:"surxon-contact-chats"
+        contactChats:"surxon-contact-chats",blockedUsers:"surxon-admin-blocked-users",
+        modules:"surxon-module-state"
       };
+      const APP_MODULES = {
+        gps:{setting:"module_gps",label:"GPS"},
+        music:{setting:"module_music",label:"Musiqa"},
+        "ob-havo":{setting:"module_weather",label:"Ob-havo"},
+        lenta:{setting:"module_feed",label:"Lenta"},
+        toyxona:{setting:"module_wedding",label:"To'yxona"},
+        market:{setting:"module_market",label:"Market"},
+        avto:{setting:"module_auto",label:"Avto"}
+      };
+      const moduleStates = Object.fromEntries(Object.keys(APP_MODULES).map(key => [key,true]));
+      try {
+        const savedModules = JSON.parse(localStorage.getItem(STORAGE.modules) || "{}");
+        Object.keys(APP_MODULES).forEach(key => {
+          if (typeof savedModules[key] === "boolean") moduleStates[key] = savedModules[key];
+        });
+      } catch {}
+      const isModuleEnabled = key => moduleStates[key] !== false;
+      function applyModuleStates() {
+        $$("[data-app-module]").forEach(element => {
+          element.dataset.moduleDisabled = String(!isModuleEnabled(element.dataset.appModule));
+        });
+        const feedEnabled = isModuleEnabled("lenta") || isModuleEnabled("music") || isModuleEnabled("ob-havo");
+        const feedNav = $('[data-panel="feed-panel"]');
+        if (feedNav) feedNav.dataset.moduleDisabled = String(!feedEnabled);
+        const currentPanel = $(".tab-panel:not([hidden])");
+        if (currentUser() && currentPanel && currentPanel.id !== "profile-panel" &&
+            (currentPanel.id === "feed-panel" ? !feedEnabled : !isModuleEnabled(currentPanel.dataset.appModule))) {
+          const nextNav = $$("[data-panel]").find(button =>
+            button.dataset.panel === "profile-panel" ||
+            (button.dataset.panel === "feed-panel" ? feedEnabled : isModuleEnabled(button.dataset.appModule))
+          );
+          nextNav?.click();
+        }
+        if (!isModuleEnabled("music")) {
+          $("#music-player-audio").pause();
+          $("#music-player").hidden = true;
+        }
+      }
       async function loadPlatformSettings() {
         const config = window.SURXON_SUPABASE || {};
         if (!config.url || !config.anonKey) return;
@@ -721,6 +795,14 @@
           if (!result.ok) throw new Error(`Platform settings request failed (${result.status}).`);
           const payload = await result.json();
           const settings = Object.fromEntries((payload.settings || []).map(item => [item.key,item.value]));
+          const weatherWasEnabled = isModuleEnabled("ob-havo");
+          Object.entries(APP_MODULES).forEach(([key,module]) => {
+            if (typeof settings[module.setting] === "boolean") moduleStates[key] = settings[module.setting];
+          });
+          applyModuleStates();
+          if (!weatherWasEnabled && isModuleEnabled("ob-havo")) refreshWeather();
+          try { localStorage.setItem(STORAGE.modules, JSON.stringify(moduleStates)); }
+          catch (error) { console.error("Modul holati localStorage'ga keshlanmadi:",error); }
           const announcement = $("#global-announcement");
           const message = String(settings.announcement || "").trim();
           announcement.textContent = message;
@@ -745,6 +827,7 @@
       };
       const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
       async function refreshWeather() {
+        if (!isModuleEnabled("ob-havo")) return;
         const status = $("#weather-status");
         const grid = $("#weather-grid");
         status.textContent = "Ob-havo yuklanmoqda...";
@@ -813,6 +896,14 @@
       const OWNER_PERSONAL_ID = "000000";
       const isOwnerIdentity = user => Boolean(user && user.provider === "gmail" && normalizeIdentity(user.identity) === OWNER_EMAIL);
       const isOwnerUser = user => Boolean(isOwnerIdentity(user) && String(user.personalId || "") === OWNER_PERSONAL_ID);
+      let ownerAdminSession = sessionStorage.getItem("sv-admin-session") || "";
+      let sentinelSessionCheck = null;
+      const getAdminConfig = () => window.SURXON_SUPABASE || {};
+      function isControlBlocked(user) {
+        if (!user || isOwnerUser(user)) return false;
+        const blockedIds = load(STORAGE.blockedUsers, []);
+        return user.isBlocked === true || (Array.isArray(blockedIds) && blockedIds.includes(String(user.personalId)));
+      }
       const isValidRegularPersonalId = personalId => {
         const value = String(personalId || "");
         if (!/^[1-9][0-9]{5}$/.test(value)) return false;
@@ -905,6 +996,7 @@
         return String(10000 + values[0] % 90000);
       };
       const currentUser = () => load(STORAGE.user, null);
+      applyModuleStates();
       async function requireRegistrationLocation(user) {
         if (!SURXON_GEOFENCE_STRICT) return;
         const identity = normalizeIdentity(user.identity);
@@ -1069,6 +1161,7 @@
       function bindListingLocation(buttonId, formId, statusId) {
         const button = $(`#${buttonId}`), form = $(`#${formId}`);
         button.addEventListener("click", () => {
+          if (!isModuleEnabled("gps")) return;
           const status = $(`#${statusId}`);
           if (!navigator.geolocation) {
             showStatus(status, "Brauzer GPS'ni qo'llamaydi. Koordinatalarni qo'lda kiriting yoki manzilni to'ldiring.", "error");
@@ -1076,10 +1169,12 @@
           }
           showStatus(status, "GPS nuqtasi aniqlanmoqda...");
           navigator.geolocation.getCurrentPosition(position => {
+            if (!isModuleEnabled("gps")) return;
             form.elements.latitude.value = String(position.coords.latitude);
             form.elements.longitude.value = String(position.coords.longitude);
             showStatus(status, `GPS nuqta belgilandi: ${position.coords.latitude.toFixed(7)}, ${position.coords.longitude.toFixed(7)}.`, "success");
           }, error => {
+            if (!isModuleEnabled("gps")) return;
             const messages = {1:"Joylashuv ruxsati berilmadi.",2:"GPS joylashuvi aniqlanmadi.",3:"GPS so'rovi vaqti tugadi."};
             showStatus(status, `${messages[error.code] || "GPS joylashuvi aniqlanmadi."} Koordinatalarni qo'lda kiriting yoki manzilni to'ldiring.`, "error");
           }, {enableHighAccuracy:true,timeout:12000,maximumAge:0});
@@ -1610,13 +1705,26 @@
         renderMusic();
         refreshOwnerSentinel();
         showStatus(status,`Avto-tuzatish yakunlandi: ${fixedIds} ID tuzatildi, ${brokenMedia} media havolasi tozalandi, ${duplicates} dublikat yozuv olib tashlandi.`,"success");
+        return {fixedIds,brokenMedia,duplicates};
       }
       $("#sentinel-repair").addEventListener("click", runSentinelRepair);
       function refreshOwnerSentinel() {
         const user = currentUser();
         if (!isOwnerUser(user)) {
           $("#owner-sentinel-panel").hidden = true;
+          $("#owner-sentinel-panel").removeAttribute("data-owner-visible");
+          $("#sentinel-command-tools").hidden = true;
           return;
+        }
+        $("#owner-sentinel-panel").setAttribute("data-owner-visible","true");
+        if (ownerAdminSession && !sentinelSessionCheck) {
+          sentinelSessionCheck = sentinelRpc("admin_dashboard").then(() => {
+            setSentinelAdminState(true);
+          }).catch(() => {
+            ownerAdminSession = "";
+            sessionStorage.removeItem("sv-admin-session");
+            setSentinelAdminState(false);
+          }).finally(() => { sentinelSessionCheck = null; });
         }
         const accounts = load(STORAGE.accounts, []);
         const now = Date.now();
@@ -1646,6 +1754,312 @@
         $("#sentinel-storage-health").textContent = storageAvailable ? "Mavjud" : "Mavjud emas";
         $("#sentinel-network-health").textContent = navigator.onLine ? "Ulangan" : "Uzilgan";
       }
+      function setSentinelAdminState(connected) {
+        $("#sentinel-command-tools").hidden = !connected;
+        $("#sentinel-admin-pin").disabled = connected;
+        $("#sentinel-admin-pin").required = !connected;
+        $("#sentinel-admin-pin").value = "";
+        $("#sentinel-admin-logout").hidden = !connected;
+        const connectButton = $('#sentinel-admin-login-form button[type="submit"]');
+        connectButton.disabled = connected;
+        connectButton.textContent = connected ? "✅ Sessiya faol" : "🔐 Xavfsiz ulanish";
+        if (!connected) hideStatus($("#sentinel-auth-status"));
+      }
+      async function closeSentinelAdminSession() {
+        const revokeSession = ownerAdminSession ? sentinelRpc("admin_logout").catch(error => {
+          console.error("Admin sessiyasi serverda yopilmadi:",error);
+        }) : Promise.resolve();
+        ownerAdminSession = "";
+        sessionStorage.removeItem("sv-admin-session");
+        setSentinelAdminState(false);
+        await revokeSession;
+      }
+      async function sentinelRpc(name, args = {}, authenticated = true) {
+        const config = getAdminConfig();
+        if (!config.url || !config.anonKey) throw new Error("Supabase sozlamalari topilmadi.");
+        const headers = {
+          "Content-Type":"application/json",
+          apikey:config.anonKey,
+          Authorization:`Bearer ${config.anonKey}`
+        };
+        const payload = {...args};
+        if (authenticated) {
+          if (!ownerAdminSession) throw new Error("Admin sessiyasi yo'q. PIN bilan xavfsiz ulaning.");
+          payload.p_session_token = ownerAdminSession;
+        }
+        let response;
+        try {
+          response = await fetch(`${config.url.replace(/\/$/,"")}/rest/v1/rpc/${name}`, {
+            method:"POST",headers,body:JSON.stringify(payload)
+          });
+        } catch {
+          throw new Error("Supabase bilan bog'lanib bo'lmadi. Internet ulanishini tekshiring.");
+        }
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+          if (authenticated && (response.status === 401 || result?.code === "28000")) {
+            ownerAdminSession = "";
+            sessionStorage.removeItem("sv-admin-session");
+            setSentinelAdminState(false);
+          }
+          throw new Error(result?.message || result?.details || `Supabase xatosi (${response.status}).`);
+        }
+        return result;
+      }
+      function addSentinelConsole(message) {
+        const root = $("#sentinel-console");
+        const entry = document.createElement("div");
+        entry.className = "sentinel-console-entry";
+        entry.textContent = `[${new Date().toLocaleTimeString("uz-UZ")}] ${message}`;
+        root.append(entry);
+        while (root.childElementCount > 100) root.firstElementChild.remove();
+        root.scrollTop = root.scrollHeight;
+      }
+      function normalizeSentinelCommand(value) {
+        return String(value || "").toLocaleLowerCase().trim()
+          .replace(/[‘’`ʻʼ]/g,"'")
+          .replace(/\s+/g," ");
+      }
+      function getLocalAdminAccount(personalId) {
+        const accounts = load(STORAGE.accounts, []);
+        return Array.isArray(accounts) ? accounts.find(account => String(account.personalId) === personalId) || null : null;
+      }
+      function saveAdminAccount(personalId, updates) {
+        const accounts = load(STORAGE.accounts, []);
+        if (!Array.isArray(accounts)) throw new Error("Brauzer foydalanuvchi ro'yxati yaroqsiz.");
+        const index = accounts.findIndex(account => String(account.personalId) === personalId);
+        if (index < 0) return false;
+        accounts[index] = {...accounts[index],...updates};
+        save(STORAGE.accounts, accounts);
+        const user = currentUser();
+        if (user && String(user.personalId) === personalId) {
+          if (updates.isBlocked === true) localStorage.removeItem(STORAGE.user);
+          else save(STORAGE.user,{...user,...updates});
+        }
+        return true;
+      }
+      function saveAdminBlockedIds(personalId, blocked) {
+        const saved = load(STORAGE.blockedUsers, []);
+        const blockedIds = new Set(Array.isArray(saved) ? saved.map(String) : []);
+        if (blocked) blockedIds.add(personalId);
+        else blockedIds.delete(personalId);
+        save(STORAGE.blockedUsers,[...blockedIds]);
+      }
+      async function listControlUsers() {
+        const remote = await sentinelRpc("admin_control_list_users");
+        const users = new Map();
+        (Array.isArray(remote) ? remote : []).forEach(user => {
+          users.set(String(user.personal_id),{
+            id:String(user.personal_id),name:user.name || "Nomsiz",
+            district:user.district || "Ko'rsatilmagan",
+            premium:Boolean(user.is_premium),blocked:Boolean(user.is_blocked)
+          });
+        });
+        const localAccounts = load(STORAGE.accounts, []);
+        (Array.isArray(localAccounts) ? localAccounts : []).forEach(user => {
+          const id = String(user.personalId || "");
+          if (!/^\d{6}$/.test(id)) return;
+          const existing = users.get(id);
+          users.set(id,{
+            id,name:user.fullName || user.name || existing?.name || "Nomsiz",
+            district:user.district || existing?.district || "Ko'rsatilmagan",
+            premium:Boolean(user.isPremium || user.plan === "VIP" || existing?.premium),
+            blocked:Boolean(user.isBlocked || isControlBlocked(user) || existing?.blocked)
+          });
+        });
+        return [...users.values()].sort((a,b) => a.id.localeCompare(b.id));
+      }
+      async function listControlUsersToConsole() {
+        const users = await listControlUsers();
+        if (!users.length) {
+          addSentinelConsole("Ro'yxatdan o'tgan foydalanuvchi topilmadi.");
+          return;
+        }
+        addSentinelConsole(`Foydalanuvchilar (${users.length}):\n${users.map(user =>
+          `ID ${user.id} · ${user.name} · ${user.district} · ${user.blocked ? "Blocked" : user.premium ? "Premium" : "Active"}`
+        ).join("\n")}`);
+      }
+      async function grantUserPremium(personalId) {
+        const local = getLocalAdminAccount(personalId);
+        const currentDrop = Number(local?.dropBalance || 0);
+        if (!Number.isSafeInteger(currentDrop) || currentDrop < 0 || currentDrop > Number.MAX_SAFE_INTEGER - 100) {
+          throw new Error(`ID ${personalId} uchun DROP balansi yaroqsiz.`);
+        }
+        const remote = await sentinelRpc("admin_control_set_premium",{
+          p_personal_id:personalId,
+          p_name:local?.fullName || local?.name || "",
+          p_email:local?.provider === "gmail" ? local.identity || null : null,
+          p_provider:local?.provider || "gmail",
+          p_identity:local?.identity || "",
+          p_district:local?.district || ""
+        });
+        if (!remote && !local) throw new Error(`ID ${personalId} topilmadi.`);
+        const updatedLocal = saveAdminAccount(personalId,{
+          isPremium:true,plan:"VIP",dropBalance:currentDrop + 100
+        });
+        refreshProfile();
+        addSentinelConsole(`ID ${personalId}: Premium (VIP) faollashtirildi; ${remote ? "Supabase bonus_coins" : "Supabase profili topilmadi"} ${remote ? "va" : "·"} ${updatedLocal ? "brauzer hisobiga " : ""}100 DROP qo'shildi.`);
+      }
+      async function setUserBlocked(personalId, blocked) {
+        if (personalId === OWNER_PERSONAL_ID) throw new Error("Asoschi akkauntini bloklash mumkin emas.");
+        const local = getLocalAdminAccount(personalId);
+        const remote = await sentinelRpc("admin_control_set_blocked",{
+          p_personal_id:personalId,p_is_blocked:blocked,
+          p_name:local?.fullName || local?.name || "",
+          p_email:local?.provider === "gmail" ? local.identity || null : null,
+          p_provider:local?.provider || "gmail",
+          p_identity:local?.identity || "",
+          p_district:local?.district || ""
+        });
+        if (remote !== true && !local) throw new Error(`ID ${personalId} topilmadi.`);
+        if (local) saveAdminAccount(personalId,{isBlocked:blocked});
+        saveAdminBlockedIds(personalId,blocked);
+        updateAuthGate();
+        addSentinelConsole(`ID ${personalId} ${blocked ? "bloklandi" : "blokdan chiqarildi"}${remote === true ? " · Supabase" : ""}${local ? " · localStorage" : ""}.`);
+      }
+      async function setModuleEnabled(moduleName, enabled) {
+        const module = APP_MODULES[moduleName];
+        if (!module) throw new Error(`Noma'lum modul: ${moduleName}.`);
+        await sentinelRpc("admin_setting_update",{
+          p_key:module.setting,p_value:enabled
+        });
+        moduleStates[moduleName] = enabled;
+        applyModuleStates();
+        if (moduleName === "ob-havo" && enabled) refreshWeather();
+        let cacheMessage = "";
+        try { localStorage.setItem(STORAGE.modules,JSON.stringify(moduleStates)); }
+        catch (error) { cacheMessage = ` (brauzer keshi saqlanmadi: ${error instanceof Error ? error.message : "noma'lum xato"})`; }
+        addSentinelConsole(`${module.label} moduli ${enabled ? "yoqildi" : "to'xtatildi"} · Supabase va ilova holati yangilandi${cacheMessage}.`);
+      }
+      async function runSentinelAudit() {
+        const repair = runSentinelRepair() || {fixedIds:0,brokenMedia:0,duplicates:0};
+        const accounts = load(STORAGE.accounts, []);
+        const posts = load(STORAGE.posts, []);
+        const localCount = key => {
+          const items = load(key, []);
+          return Array.isArray(items) ? items.length : 0;
+        };
+        const enabledModules = Object.entries(APP_MODULES)
+          .filter(([key]) => isModuleEnabled(key)).map(([,value]) => value.label);
+        let databaseLine = "Supabase: javob olinmadi.";
+        try {
+          const audit = await sentinelRpc("admin_dashboard");
+          databaseLine = `Supabase profillari: ${audit.counts?.users ?? "noma'lum"}.`;
+        } catch (error) {
+          databaseLine = `Supabase tekshiruvi xatosi: ${error instanceof Error ? error.message : "noma'lum xato"}.`;
+        }
+        let storageHealthy = true;
+        try { localStorage.getItem(STORAGE.accounts); }
+        catch { storageHealthy = false; }
+        addSentinelConsole([
+          "To'liq tizim tekshiruvi yakunlandi.",
+          `${databaseLine} localStorage hisoblari: ${Array.isArray(accounts) ? accounts.length : 0}.`,
+          `Mahalliy e'lonlar: ${Array.isArray(posts) ? posts.length : 0}; ijtimoiy postlar: ${localCount(STORAGE.socialPosts)}; to'yxonalar: ${localCount(STORAGE.halls)}; dorixonalar: ${localCount(STORAGE.pharmacies)}; avto xizmatlar: ${localCount(STORAGE.autoServices)}; musiqa: ${localCount(STORAGE.musicPosts)}.`,
+          `Tarmoq: ${navigator.onLine ? "ulangan" : "uzilgan"} · localStorage: ${storageHealthy ? "mavjud" : "mavjud emas"}.`,
+          `Faol modullar: ${enabledModules.join(", ") || "yo'q"}.`,
+          `Avto-tuzatish: ${repair.fixedIds} ID tuzatildi, ${repair.brokenMedia} media havolasi tuzatildi, ${repair.duplicates} dublikat olib tashlandi.`,
+          `Supabase modullari: ${Object.keys(APP_MODULES).map(key => `${APP_MODULES[key].label}=${isModuleEnabled(key) ? "yoqilgan" : "o'chirilgan"}`).join(", ")}.`
+        ].join("\n"));
+      }
+      async function runSentinelCommand(rawCommand) {
+        if (!isOwnerUser(currentUser())) {
+          $("#owner-sentinel-panel").hidden = true;
+          throw new Error("Bu boshqaruv faqat asoschiga ruxsat etilgan.");
+        }
+        if (!ownerAdminSession) throw new Error("Avval egasining Admin PIN kodi bilan xavfsiz ulaning.");
+        const command = normalizeSentinelCommand(rawCommand);
+        let match = command.match(/^(?:id\s*)?(\d{6})\s+ga\s+premium\s+sovg'a\s+qil$/) ||
+          command.match(/^premium\s+sovg'a\s+qil\s+(\d{6})$/);
+        if (match) return grantUserPremium(match[1]);
+        if (/^(yangi kirganlarni ko'rsat|foydalanuvchilar)$/.test(command)) return listControlUsersToConsole();
+        match = command.match(/^(?:id\s*)?(\d{6})\s+ni\s+to'xtat$/) ||
+          command.match(/^blokla\s+(\d{6})$/);
+        if (match) return setUserBlocked(match[1],true);
+        match = command.match(/^(?:id\s*)?(\d{6})\s+ni\s+och$/);
+        if (match) return setUserBlocked(match[1],false);
+        match = command.match(/^(.+?)\s+ni\s+(to'xtat|yoq)$/);
+        if (match) {
+          const aliases = {"to'yxona":"toyxona",toyxona:"toyxona","ob-havo":"ob-havo",gps:"gps",music:"music",musiqa:"music",lenta:"lenta",market:"market",avto:"avto"};
+          const moduleName = aliases[match[1]];
+          if (moduleName) return setModuleEnabled(moduleName,match[2] === "yoq");
+        }
+        if (/^(tizimni tekshir|avto tuzat)$/.test(command)) return runSentinelAudit();
+        throw new Error("Buyruq tanilmadi. Tezkor tugmalardan foydalaning yoki sintaksisni tekshiring.");
+      }
+      $("#sentinel-admin-login-form").addEventListener("submit",async event => {
+        event.preventDefault();
+        if (!isOwnerUser(currentUser())) return;
+        const pinInput = $("#sentinel-admin-pin");
+        const submit = $('#sentinel-admin-login-form button[type="submit"]');
+        submit.disabled = true;
+        try {
+          ownerAdminSession = await sentinelRpc("admin_create_session",{
+            p_email:OWNER_EMAIL,p_pin:pinInput.value
+          },false);
+          sessionStorage.setItem("sv-admin-session",ownerAdminSession);
+          pinInput.value = "";
+          await sentinelRpc("admin_dashboard");
+          setSentinelAdminState(true);
+          showStatus($("#sentinel-auth-status"),"Xavfsiz admin sessiyasi ulandi.", "success");
+        } catch (error) {
+          ownerAdminSession = "";
+          sessionStorage.removeItem("sv-admin-session");
+          setSentinelAdminState(false);
+          showStatus($("#sentinel-auth-status"),error instanceof Error ? error.message : "Admin sessiyasi ochilmadi.","error");
+        } finally { submit.disabled = Boolean(ownerAdminSession); }
+      });
+      $("#sentinel-admin-logout").addEventListener("click",async () => {
+        await closeSentinelAdminSession();
+        showStatus($("#sentinel-auth-status"),"Admin sessiyasi yopildi.");
+      });
+      $("#sentinel-command-form").addEventListener("submit",async event => {
+        event.preventDefault();
+        const input = $("#sentinel-command-input");
+        const command = input.value.trim();
+        if (!command) return;
+        addSentinelConsole(`Buyruq: ${command}`);
+        try { await runSentinelCommand(command); }
+        catch (error) { addSentinelConsole(`Xato: ${error instanceof Error ? error.message : "Buyruq bajarilmadi."}`); }
+        input.value = "";
+      });
+      $$("[data-sentinel-command]").forEach(button => button.addEventListener("click",() => {
+        $("#sentinel-command-input").value = button.dataset.sentinelCommand;
+        $("#sentinel-command-form").requestSubmit();
+      }));
+      $("#sentinel-voice").addEventListener("click",() => {
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Recognition) {
+          addSentinelConsole("Ovozli buyruq uchun bu brauzer Web Speech API'ni qo'llamaydi.");
+          return;
+        }
+        let usedFallback = false;
+        const startRecognition = language => {
+          const recognition = new Recognition();
+          recognition.lang = language;
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+          recognition.onresult = event => {
+            const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+            if (!transcript) {
+              addSentinelConsole("Ovozdan buyruq aniqlanmadi.");
+              return;
+            }
+            $("#sentinel-command-input").value = transcript;
+            $("#sentinel-command-form").requestSubmit();
+          };
+          recognition.onerror = event => {
+            if (["language-not-supported","no-speech"].includes(event.error) && !usedFallback) {
+              usedFallback = true;
+              startRecognition("ru-RU");
+              return;
+            }
+            addSentinelConsole(`Ovozli buyruq xatosi: ${event.error || "mikrofonni tekshiring"}.`);
+          };
+          try { recognition.start(); }
+          catch (error) { addSentinelConsole(`Mikrofon ishga tushmadi: ${error.message || "ruxsatni tekshiring"}.`); }
+        };
+        startRecognition("uz-UZ");
+      });
       function refreshProfile() {
         const user = currentUser();
         $("#open-auth").textContent = user ? user.name : "Kirish / Ro'yxatdan o'tish";
@@ -1653,6 +2067,11 @@
         const ownerSession = isOwnerUser(user);
         $("#owner-vip-label").hidden = !ownerSession;
         $("#owner-sentinel-panel").hidden = !ownerSession;
+        if (ownerSession) $("#owner-sentinel-panel").setAttribute("data-owner-visible","true");
+        else {
+          $("#owner-sentinel-panel").removeAttribute("data-owner-visible");
+          $("#sentinel-command-tools").hidden = true;
+        }
         if (ownerSession) {
           refreshOwnerSentinel();
         }
@@ -1686,13 +2105,41 @@
         renderSocialFeed();
       }
       function updateAuthGate() {
-        const authenticated = Boolean(currentUser());
+        const user = currentUser();
+        const blocked = isControlBlocked(user);
+        if (blocked) {
+          localStorage.removeItem(STORAGE.user);
+          showStatus($("#auth-status"),"Hisobingiz administrator tomonidan bloklangan.", "error");
+        }
+        const authenticated = Boolean(user) && !blocked;
         $(".app").hidden = !authenticated;
         $(".bottom-nav").hidden = !authenticated;
         $("#open-chat").hidden = !authenticated;
         $("#auth-modal").hidden = authenticated;
         document.body.style.overflow = authenticated ? "" : "hidden";
         if (!authenticated) $("#auth-name").focus();
+        applyModuleStates();
+        if (authenticated) checkRemoteBlockStatus(user);
+      }
+      async function checkRemoteBlockStatus(user = currentUser()) {
+        const config = getAdminConfig();
+        if (!user || isOwnerUser(user) || !config.url || !config.anonKey || !/^\d{6}$/.test(String(user.personalId || ""))) return;
+        try {
+          const response = await fetch(`${config.url.replace(/\/$/,"")}/functions/v1/admin-api`, {
+            method:"POST",
+            headers:{"Content-Type":"application/json",apikey:config.anonKey},
+            body:JSON.stringify({action:"public-user-status",personalId:String(user.personalId)})
+          });
+          if (!response.ok) throw new Error(`Account status request failed (${response.status}).`);
+          const result = await response.json();
+          if (!result.blocked) return;
+          saveAdminAccount(String(user.personalId),{isBlocked:true});
+          saveAdminBlockedIds(String(user.personalId),true);
+          showStatus($("#auth-status"),"Hisobingiz administrator tomonidan bloklangan.", "error");
+          updateAuthGate();
+        } catch (error) {
+          console.error("Foydalanuvchi blok holati tekshirilmadi:",error);
+        }
       }
       try {
         const savedUser = currentUser();
@@ -1710,6 +2157,8 @@
         const activeUser = currentUser();
         if (activeUser) saveAccount(activeUser);
         refreshOwnerSentinel();
+        loadPlatformSettings();
+        checkRemoteBlockStatus(activeUser);
       }, 30000);
       if ($("#social-district")) {
         if (!$("#social-district").options.length) {
@@ -1928,6 +2377,9 @@
           updateAuthGate();
           return;
         }
+        if (button.dataset.panel !== "feed-panel" && button.dataset.appModule && !isModuleEnabled(button.dataset.appModule)) return;
+        if (button.dataset.panel === "feed-panel" &&
+            !["lenta","music","ob-havo"].some(moduleName => isModuleEnabled(moduleName))) return;
         $$(".tab-panel").forEach(panel => { panel.hidden = panel.id !== button.dataset.panel; });
         $$("[data-panel]").forEach(item => item.removeAttribute("aria-current"));
         button.setAttribute("aria-current", "page");
@@ -1936,6 +2388,7 @@
         if (button.dataset.panel === "auto-panel") renderAutoServices();
         if (button.dataset.panel === "market-panel") renderMarket();
       }));
+      applyModuleStates();
       $$(".category-pill").forEach(button => button.addEventListener("click", () => {
         $$(".category-pill").forEach(item => item.setAttribute("aria-pressed",String(item === button)));
         renderMarket();
@@ -1982,6 +2435,7 @@
         setProfileAccordion(profileAccordionItems[3], true);
       });
       $("#logout").addEventListener("click", () => {
+        void closeSentinelAdminSession();
         localStorage.removeItem(STORAGE.user);
         refreshProfile();
         updateAuthGate();
