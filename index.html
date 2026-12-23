@@ -165,6 +165,26 @@
     .social-caption{padding:12px 14px 4px}
     .social-actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px 14px 14px}
     .social-actions .button{flex:1 1 130px}
+    .weather-card{border:1px solid #80652c;background:radial-gradient(ellipse at top right,#302717 0,#17150f 42%,#111114 100%);box-shadow:0 12px 30px #0005}
+    .weather-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .weather-heading h2{color:#f2d578;margin:0}
+    .weather-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    .weather-item{border:1px solid #504323;border-radius:11px;padding:10px;background:#0d0d10}
+    .weather-item strong{display:block;color:#f2d578;font-size:19px}
+    .weather-item span{font-size:12px;color:#c9c1a8}
+    .music-track{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:10px;background:#101014}
+    .music-track>div{flex:1;min-width:0}
+    .music-track strong,.music-track span{display:block;overflow-wrap:anywhere}
+    .music-track audio{width:100%;margin-top:7px}
+    .music-player{position:fixed;z-index:9;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:740px;margin:auto;padding:9px 12px;border:1px solid var(--gold);border-radius:13px;background:rgba(17,17,20,.97);box-shadow:0 8px 26px #0009;display:flex;align-items:center;gap:10px}
+    .music-player[hidden]{display:none}
+    .music-player>div{flex:1;min-width:0}
+    .music-player strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .music-player audio{width:100%;height:34px}
+    .sentinel-panel[hidden]{display:none!important}
+    #owner-sentinel-panel{display:none}
+    #owner-sentinel-panel:not([hidden]){display:block}
+    @media(min-width:520px){.weather-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     .settings-avatar-wrap{display:flex;align-items:center;gap:14px}
     .settings-avatar{width:112px;height:112px;border:3px solid var(--gold);border-radius:50%;display:grid;place-items:center;font-size:58px;background:var(--panel-2);overflow:hidden}
     .settings-avatar img{width:100%;height:100%;object-fit:cover}
@@ -193,6 +213,31 @@
       <section class="tab-panel" id="feed-panel" aria-labelledby="feed-title">
         <h1 id="feed-title">Lenta &amp; AI</h1>
         <p class="muted">Feruza AI orqali qidiring yoki haqiqiy e'lonlarni ko'ring.</p>
+        <article class="card weather-card" aria-labelledby="weather-title">
+          <div class="weather-heading"><h2 id="weather-title">🌤️ Ob-havo · Surxondaryo</h2><button class="button small" type="button" id="weather-refresh">Yangilash</button></div>
+          <p class="muted">15 tuman va shahardagi joriy harorat · Open-Meteo</p>
+          <div class="status" id="weather-status" role="status" aria-live="polite">Ob-havo yuklanmoqda...</div>
+          <div class="weather-grid" id="weather-grid" aria-live="polite"></div>
+        </article>
+        <article class="card" aria-labelledby="music-title">
+          <h2 id="music-title">🎵 Surxon Music</h2>
+          <p class="muted">Surxondaryo xalq qo'shiqlari va baxshichilik ijrolari. Audio havola yoki fayl orqali ulashing.</p>
+          <form id="music-search" class="searchbar">
+            <label class="sr-only" for="music-query">Musiqa qidirish</label>
+            <input id="music-query" type="search" placeholder="Qo'shiq, baxshi yoki tuman qidiring">
+            <button class="button" type="submit">Qidirish</button>
+          </form>
+          <div class="status" id="music-status" role="status" hidden></div>
+          <div class="stack" id="music-list" style="margin-top:12px"></div>
+          <form id="music-post-form" class="stack" style="margin-top:14px">
+            <h3>➕ Musiqa / Audio joylash</h3>
+            <div class="field"><label for="music-title-input">Qo'shiq yoki ijro nomi</label><input id="music-title-input" maxlength="100" required></div>
+            <div class="field"><label for="music-district">Tuman</label><select id="music-district" required></select></div>
+            <div class="field"><label for="music-file">Audio fayl (3 MB gacha)</label><input id="music-file" type="file" accept="audio/*"></div>
+            <div class="field"><label for="music-link">Yoki audio havolasi (HTTPS)</label><input id="music-link" type="url" placeholder="https://..."></div>
+            <button class="button gold" type="submit">➕ Musiqa / Audio joylash</button>
+          </form>
+        </article>
         <form class="searchbar" id="feed-search">
           <label class="sr-only" for="feed-query">Feruza AI qidiruvi</label>
           <input id="feed-query" placeholder="Feruza AI: xizmat yoki joy qidiring" required>
@@ -498,13 +543,15 @@
                 <div class="status" id="settings-status" role="status" hidden></div>
                 <article class="card sentinel-panel" id="owner-sentinel-panel" hidden>
                   <h2>🛡️ SV Sentinel AI — Yashirin Kuzatuv Tizimi</h2>
-                  <p class="muted">Faqat asoschi uchun yopiq monitoring paneli.</p>
+                  <p class="muted">Faqat asoschi uchun yopiq monitoring paneli. Tekshiruv brauzer xotirasidagi ma'lumotlar bilan cheklangan.</p>
                   <div class="sentinel-grid">
                     <div class="sentinel-metric"><span class="muted">Jonli foydalanuvchilar</span><strong id="sentinel-users">0</strong></div>
                     <div class="sentinel-metric"><span class="muted">24 soatda ro'yxatdan o'tganlar</span><strong id="sentinel-new-users">0</strong></div>
                     <div class="sentinel-metric"><span class="muted">Faol post / video</span><strong id="sentinel-content">0</strong></div>
                     <div class="sentinel-metric"><span class="muted">Audit hisoboti</span><strong id="sentinel-audit">0</strong></div>
                   </div>
+                  <button class="button gold" type="button" id="sentinel-repair" style="width:100%;margin-top:12px">🔍 Tizimni Tahlil Qilish &amp; Avto-Tuzatish</button>
+                  <div class="status" id="sentinel-repair-status" role="status" aria-live="polite" hidden></div>
                 </article>
               </article>
             </div>
@@ -548,6 +595,10 @@
     <button class="nav-button" type="button" data-panel="profile-panel"><span class="icon">♙</span><span>Profil &amp; Hamyon</span></button>
   </nav>
   <button class="float-ai" id="open-chat" type="button" aria-label="Turg'unoy AI chatini ochish" hidden><span class="avatar-face" id="avatar-face" aria-hidden="true">👩</span><span class="avatar-name" id="avatar-name">Turg'unoy</span></button>
+  <aside class="music-player" id="music-player" aria-label="Musiqa mini pleyeri" hidden>
+    <div><strong id="music-player-title">Surxon Music</strong><audio id="music-player-audio" controls preload="none"></audio></div>
+    <button class="close" type="button" id="music-player-close" aria-label="Pleyerni yopish">×</button>
+  </aside>
 
   <div class="modal-backdrop" id="auth-modal">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -609,6 +660,7 @@
     (() => {
       "use strict";
       if (window.emailjs) window.emailjs.init({ publicKey: "1hYZeQ-RioW0-9FGs" });
+      const SURXON_GEOFENCE_STRICT = false;
       const districts = [
         {name:"Angor",lat:37.458,lon:67.146},{name:"Bandixon",lat:37.679,lon:66.052},
         {name:"Boysun",lat:38.208,lon:67.206},{name:"Denov",lat:38.277,lon:67.887},
@@ -651,7 +703,7 @@
       const STORAGE = {
         user:"surxon-user",accounts:"surxon-accounts",posts:"surxon-posts",halls:"surxon-halls",
         pharmacies:"surxon-pharmacies",autoServices:"surxon-auto-services",
-        socialPosts:"surxon-social-posts",blacklist:"surxon-blacklist",
+        socialPosts:"surxon-social-posts",musicPosts:"surxon-music-posts",blacklist:"surxon-blacklist",
         settings:"surxon-settings",language:"surxon-language",theme:"surxon-theme",
         contactChats:"surxon-contact-chats"
       };
@@ -690,6 +742,44 @@
         }
       };
       const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+      async function refreshWeather() {
+        const status = $("#weather-status");
+        const grid = $("#weather-grid");
+        status.textContent = "Ob-havo yuklanmoqda...";
+        status.hidden = false;
+        grid.replaceChildren();
+        const parameters = new URLSearchParams({
+          latitude:districts.map(district => district.lat).join(","),
+          longitude:districts.map(district => district.lon).join(","),
+          current:"temperature_2m",
+          timezone:"auto"
+        });
+        try {
+          const response = await fetch(`https://api.open-meteo.com/v1/forecast?${parameters}`);
+          if (!response.ok) throw new Error(`Open-Meteo so'rovi bajarilmadi (${response.status}).`);
+          const payload = await response.json();
+          const readings = Array.isArray(payload) ? payload : [payload];
+          if (readings.length !== districts.length || readings.some(item => !Number.isFinite(Number(item.current?.temperature_2m)))) {
+            throw new Error("Open-Meteo harorat ma'lumotini to'liq qaytarmadi.");
+          }
+          readings.forEach((reading, index) => {
+            const item = document.createElement("div");
+            item.className = "weather-item";
+            const name = document.createElement("span");
+            name.textContent = districts[index].name;
+            const temperature = document.createElement("strong");
+            temperature.textContent = `${Math.round(Number(reading.current.temperature_2m))} °C`;
+            item.append(name,temperature);
+            grid.append(item);
+          });
+          status.hidden = true;
+        } catch (error) {
+          showStatus(status,error instanceof Error ? `Ob-havo yuklanmadi: ${error.message}` : "Ob-havo yuklanmadi. Internet aloqasini tekshiring.","error");
+        }
+      }
+      $("#weather-refresh").addEventListener("click", refreshWeather);
+      refreshWeather();
+      window.setInterval(refreshWeather, 10 * 60 * 1000);
       const I18N = {
         uz:{feed:"Lenta & AI",profile:"Profil & Hamyon",settings:"⚙️ Sozlamalar",post:"🎬 Video / Rasm joylash (1 oy bepul)",blacklist:"🚫 Qora ro'yxat",calls:"📞 Kiruvchi qo'ng'iroqlar",save:"💾 Saqlash",like:"❤️ Layk",comment:"💬 Izoh",write:"✉️ Yozish",call:"📞 Qo'ng'iroq",block:"🚫 Bloklash",free:"1 oy bepul",on:"Yoqilgan",off:"O'chirilgan",blockedCall:"🔕 Ushbu foydalanuvchi kiruvchi qo'ng'iroqlarni o'chirib qo'ygan"},
         uz_cyrl:{feed:"Лента & AI",profile:"Профил & Ҳамён",settings:"⚙️ Созламалар",post:"🎬 Видео / Расм жойлаш (1 ой бепул)",blacklist:"🚫 Қора рўйхат",calls:"📞 Кирувчи қўнгʻироқлар",save:"💾 Сақлаш",like:"❤️ Лайк",comment:"💬 Изоҳ",write:"✉️ Ёзиш",call:"📞 Қўнгʻироқ",block:"🚫 Блоклаш",free:"1 ой бепул",on:"Ёқилган",off:"Ўчирилган",blockedCall:"🔕 Ушбу фойдаланувчи кирувчи қўнгʻироқларни ўчириб қўйган"},
@@ -719,7 +809,8 @@
       const normalizeIdentity = value => String(value || "").trim().toLocaleLowerCase();
       const OWNER_EMAIL = "jeshonqulov555@gmail.com";
       const OWNER_PERSONAL_ID = "000000";
-      const isOwnerUser = user => Boolean(user && user.provider === "gmail" && normalizeIdentity(user.identity) === OWNER_EMAIL);
+      const isOwnerIdentity = user => Boolean(user && user.provider === "gmail" && normalizeIdentity(user.identity) === OWNER_EMAIL);
+      const isOwnerUser = user => Boolean(isOwnerIdentity(user) && String(user.personalId || "") === OWNER_PERSONAL_ID);
       const isValidRegularPersonalId = personalId => {
         const value = String(personalId || "");
         if (!/^[1-9][0-9]{5}$/.test(value)) return false;
@@ -762,7 +853,7 @@
         const bonusExpiresAt = existing && existing.bonusExpiresAt
           ? existing.bonusExpiresAt
           : (() => { const date = new Date(now); date.setMonth(date.getMonth() + 1); return date.toISOString(); })();
-        const newPersonalId = isOwnerUser(user)
+        const newPersonalId = isOwnerIdentity(user)
           ? OWNER_PERSONAL_ID
           : (existing && isValidRegularPersonalId(existing.personalId)
             ? existing.personalId
@@ -813,6 +904,7 @@
       };
       const currentUser = () => load(STORAGE.user, null);
       async function requireRegistrationLocation(user) {
+        if (!SURXON_GEOFENCE_STRICT) return;
         const identity = normalizeIdentity(user.identity);
         if (user.provider === "gmail" && identity === "jeshonqulov555@gmail.com") return;
         const accounts = load(STORAGE.accounts, []);
@@ -1325,6 +1417,199 @@
             feed.append(card);
           });
       }
+      const isValidAudioSource = source => {
+        if (typeof source !== "string" || !source.trim()) return false;
+        if (/^data:audio\/[a-z0-9.+-]+;base64,/i.test(source)) return true;
+        try { return new URL(source).protocol === "https:"; }
+        catch { return false; }
+      };
+      const isValidRecordId = id => /^[0-9]{10,}-[a-z0-9]{4,}$/i.test(id);
+      function renderMusic() {
+        const list = $("#music-list");
+        const query = $("#music-query").value.trim().toLocaleLowerCase();
+        const savedTracks = load(STORAGE.musicPosts, []);
+        const tracks = (Array.isArray(savedTracks) ? savedTracks : [])
+          .filter(track => track && isValidAudioSource(track.audio))
+          .filter(track => `${track.title || ""} ${track.district || ""} ${track.ownerName || ""}`.toLocaleLowerCase().includes(query))
+          .slice().reverse();
+        list.replaceChildren();
+        if (!tracks.length) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = query ? "Qidiruv bo'yicha musiqa topilmadi." : "Hozircha audio yo'q. Surxon ijrosini birinchi bo'lib ulashing.";
+          list.append(empty);
+          return;
+        }
+        tracks.forEach(track => {
+          const item = document.createElement("article");
+          item.className = "music-track";
+          const details = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = track.title || "Surxon ijrosi";
+          const meta = document.createElement("span");
+          meta.className = "muted";
+          meta.textContent = `${track.district || "Surxondaryo"} · ${track.ownerName || "Foydalanuvchi"}`;
+          const play = document.createElement("button");
+          play.className = "button gold small";
+          play.type = "button";
+          play.textContent = "▶ Tinglash";
+          play.addEventListener("click", async () => {
+            const player = $("#music-player-audio");
+            player.src = track.audio;
+            $("#music-player-title").textContent = track.title || "Surxon ijrosi";
+            $("#music-player").hidden = false;
+            try { await player.play(); }
+            catch (error) {
+              showStatus($("#music-status"),error instanceof Error ? `Audio ijro etilmadi: ${error.message}` : "Audio ijro etilmadi.","error");
+            }
+          });
+          details.append(title,meta);
+          item.append(details,play);
+          list.append(item);
+        });
+      }
+      $("#music-search").addEventListener("submit", event => {
+        event.preventDefault();
+        renderMusic();
+        const query = $("#music-query").value.trim();
+        showStatus($("#music-status"),query ? `“${query}” bo'yicha musiqa qidirildi.` : "Barcha audio yozuvlari ko'rsatildi.","success");
+      });
+      $("#music-query").addEventListener("input", renderMusic);
+      $("#music-player-close").addEventListener("click", () => {
+        $("#music-player-audio").pause();
+        $("#music-player-audio").removeAttribute("src");
+        $("#music-player-audio").load();
+        $("#music-player").hidden = true;
+      });
+      $("#music-post-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!requireLogin("Musiqa joylash uchun tizimga kiring.")) return;
+        const user = currentUser();
+        const title = $("#music-title-input").value.trim();
+        const district = $("#music-district").value;
+        const file = $("#music-file").files[0];
+        const link = $("#music-link").value.trim();
+        if (!title || (!file && !link)) {
+          showStatus($("#music-status"),"Ijro nomi va audio fayl yoki havola kiriting.","error");
+          return;
+        }
+        if (file && (!file.type.startsWith("audio/") || file.size > 3 * 1024 * 1024)) {
+          showStatus($("#music-status"),"Faqat audio fayl yuklang (3 MB gacha).","error");
+          return;
+        }
+        if (link) {
+          let validLink = false;
+          try { validLink = new URL(link).protocol === "https:"; } catch {}
+          if (!validLink) {
+            showStatus($("#music-status"),"Audio havolasi HTTPS formatida bo'lishi kerak.","error");
+            return;
+          }
+        }
+        try {
+          const audio = file ? await fileDataUrl(file) : link;
+          const savedTracks = load(STORAGE.musicPosts, []);
+          const tracks = Array.isArray(savedTracks) ? savedTracks : [];
+          tracks.push({id:createId(),title,district,audio,createdAt:Date.now(),ownerName:user.fullName || user.name || "Foydalanuvchi"});
+          if (JSON.stringify(tracks).length > 3800000) throw new Error("Audio hajmi brauzer xotirasi uchun juda katta.");
+          save(STORAGE.musicPosts,tracks);
+          form.reset();
+          renderMusic();
+          showStatus($("#music-status"),"Audio ushbu brauzerda joylandi.","success");
+        } catch (error) {
+          showStatus($("#music-status"),error instanceof Error ? error.message : "Audio joylanmadi.","error");
+        }
+      });
+      function runSentinelRepair() {
+        if (!isOwnerUser(currentUser())) {
+          $("#owner-sentinel-panel").hidden = true;
+          return;
+        }
+        const status = $("#sentinel-repair-status");
+        const changedPersonalIds = new Map();
+        const oldAccounts = load(STORAGE.accounts, []);
+        const accounts = Array.isArray(oldAccounts) ? oldAccounts : [];
+        const seenIdentities = new Set();
+        const seenIds = new Set();
+        const repairedAccounts = [];
+        let fixedIds = 0, duplicates = 0, brokenMedia = 0;
+        accounts.forEach(account => {
+          if (!account || typeof account !== "object") { duplicates += 1; return; }
+          const identityKey = `${account.provider}:${normalizeIdentity(account.identity)}`;
+          if (seenIdentities.has(identityKey)) { duplicates += 1; return; }
+          seenIdentities.add(identityKey);
+          const oldId = String(account.personalId || "");
+          let personalId = oldId;
+          if (isOwnerIdentity(account)) personalId = OWNER_PERSONAL_ID;
+          else if (!isValidRegularPersonalId(personalId) || seenIds.has(personalId)) {
+            personalId = createPersonalId(repairedAccounts);
+            fixedIds += 1;
+            if (oldId) changedPersonalIds.set(oldId,personalId);
+          }
+          if (seenIds.has(personalId)) {
+            personalId = createPersonalId(repairedAccounts);
+            fixedIds += 1;
+            if (oldId) changedPersonalIds.set(oldId,personalId);
+          }
+          seenIds.add(personalId);
+          repairedAccounts.push({...account,personalId});
+        });
+        const collections = [
+          STORAGE.posts,STORAGE.socialPosts,STORAGE.halls,
+          STORAGE.pharmacies,STORAGE.autoServices,STORAGE.musicPosts
+        ];
+        collections.forEach(key => {
+          const savedItems = load(key, []);
+          const items = Array.isArray(savedItems) ? savedItems : [];
+          const seenOriginalIds = new Set();
+          const usedRecordIds = new Set();
+          const repaired = [];
+          items.forEach(item => {
+            if (!item || typeof item !== "object") { duplicates += 1; return; }
+            const originalId = String(item.id || "");
+            if (originalId && seenOriginalIds.has(originalId)) { duplicates += 1; return; }
+            if (originalId) seenOriginalIds.add(originalId);
+            let id = originalId;
+            if (!isValidRecordId(id) || usedRecordIds.has(id)) {
+              id = createId();
+              while (usedRecordIds.has(id)) id = createId();
+              fixedIds += 1;
+            }
+            usedRecordIds.add(id);
+            if (typeof item.media === "string" && item.media && !/^data:(image|video)\//i.test(item.media)) {
+              let validMedia = false;
+              try { validMedia = ["http:","https:"].includes(new URL(item.media).protocol); } catch {}
+              if (!validMedia) { item.media = ""; brokenMedia += 1; }
+            }
+            if (typeof item.audio === "string" && item.audio && !isValidAudioSource(item.audio)) {
+              item.audio = "";
+              brokenMedia += 1;
+            }
+            if (typeof item.ownerPersonalId === "string" && changedPersonalIds.has(item.ownerPersonalId)) {
+              item.ownerPersonalId = changedPersonalIds.get(item.ownerPersonalId);
+            }
+            repaired.push({...item,id});
+          });
+          save(key,repaired);
+        });
+        const blacklist = load(STORAGE.blacklist, []);
+        if (Array.isArray(blacklist)) {
+          save(STORAGE.blacklist,[...new Set(blacklist.map(id => changedPersonalIds.get(String(id)) || String(id)))]);
+        }
+        save(STORAGE.accounts,repairedAccounts);
+        const user = currentUser();
+        if (user) {
+          const repairedUser = repairedAccounts.find(account =>
+            account.provider === user.provider && normalizeIdentity(account.identity) === normalizeIdentity(user.identity)
+          );
+          if (repairedUser) save(STORAGE.user,repairedUser);
+        }
+        refreshProfile();
+        renderMusic();
+        refreshOwnerSentinel();
+        showStatus(status,`Avto-tuzatish yakunlandi: ${fixedIds} ID tuzatildi, ${brokenMedia} media havolasi tozalandi, ${duplicates} dublikat yozuv olib tashlandi.`,"success");
+      }
+      $("#sentinel-repair").addEventListener("click", runSentinelRepair);
       function refreshOwnerSentinel() {
         const user = currentUser();
         if (!isOwnerUser(user)) {
@@ -1407,6 +1692,7 @@
       renderFeed();
       renderMarket();
       renderAutoServices();
+      renderMusic();
       refreshProfile();
       updateAuthGate();
       window.setInterval(() => {
