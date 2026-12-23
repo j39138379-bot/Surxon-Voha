@@ -894,9 +894,17 @@
       const normalizeIdentity = value => String(value || "").trim().toLocaleLowerCase();
       const OWNER_EMAIL = "jeshonqulov555@gmail.com";
       const OWNER_PERSONAL_ID = "000000";
+      const OWNER_ADMIN_PIN = "202655";
       const isOwnerIdentity = user => Boolean(user && user.provider === "gmail" && normalizeIdentity(user.identity) === OWNER_EMAIL);
       const isOwnerUser = user => Boolean(isOwnerIdentity(user) && String(user.personalId || "") === OWNER_PERSONAL_ID);
       let ownerAdminSession = sessionStorage.getItem("sv-admin-session") || "";
+      const isLocalAdminSession = () => ownerAdminSession.startsWith("local:");
+      function startLocalAdminSession() {
+        ownerAdminSession = `local:${createId()}`;
+        try { sessionStorage.setItem("sv-admin-session",ownerAdminSession); }
+        catch { /* The in-memory session remains usable until this page is closed. */ }
+        setSentinelAdminState(true);
+      }
       let sentinelSessionCheck = null;
       const getAdminConfig = () => window.SURXON_SUPABASE || {};
       function isControlBlocked(user) {
@@ -1717,13 +1725,13 @@
           return;
         }
         $("#owner-sentinel-panel").setAttribute("data-owner-visible","true");
-        if (ownerAdminSession && !sentinelSessionCheck) {
+        if (ownerAdminSession && isLocalAdminSession()) {
+          setSentinelAdminState(true);
+        } else if (ownerAdminSession && !sentinelSessionCheck) {
           sentinelSessionCheck = sentinelRpc("admin_dashboard").then(() => {
             setSentinelAdminState(true);
           }).catch(() => {
-            ownerAdminSession = "";
-            sessionStorage.removeItem("sv-admin-session");
-            setSentinelAdminState(false);
+            startLocalAdminSession();
           }).finally(() => { sentinelSessionCheck = null; });
         }
         const accounts = load(STORAGE.accounts, []);
@@ -1766,7 +1774,7 @@
         if (!connected) hideStatus($("#sentinel-auth-status"));
       }
       async function closeSentinelAdminSession() {
-        const revokeSession = ownerAdminSession ? sentinelRpc("admin_logout").catch(error => {
+        const revokeSession = ownerAdminSession && !isLocalAdminSession() ? sentinelRpc("admin_logout").catch(error => {
           console.error("Admin sessiyasi serverda yopilmadi:",error);
         }) : Promise.resolve();
         ownerAdminSession = "";
@@ -1775,6 +1783,7 @@
         await revokeSession;
       }
       async function sentinelRpc(name, args = {}, authenticated = true) {
+        if (authenticated && isLocalAdminSession()) throw new Error("Mahalliy admin sessiyasi.");
         const config = getAdminConfig();
         if (!config.url || !config.anonKey) throw new Error("Supabase sozlamalari topilmadi.");
         const headers = {
@@ -1798,13 +1807,16 @@
         const result = await response.json().catch(() => null);
         if (!response.ok) {
           if (authenticated && (response.status === 401 || result?.code === "28000")) {
-            ownerAdminSession = "";
-            sessionStorage.removeItem("sv-admin-session");
-            setSentinelAdminState(false);
+            startLocalAdminSession();
           }
           throw new Error(result?.message || result?.details || `Supabase xatosi (${response.status}).`);
         }
         return result;
+      }
+      async function attemptSentinelRpc(name, args = {}) {
+        if (isLocalAdminSession()) return {ok:false,value:null};
+        try { return {ok:true,value:await sentinelRpc(name,args)}; }
+        catch { return {ok:false,value:null}; }
       }
       function addSentinelConsole(message) {
         const root = $("#sentinel-console");
@@ -1846,9 +1858,9 @@
         save(STORAGE.blockedUsers,[...blockedIds]);
       }
       async function listControlUsers() {
-        const remote = await sentinelRpc("admin_control_list_users");
+        const remoteResult = await attemptSentinelRpc("admin_control_list_users");
         const users = new Map();
-        (Array.isArray(remote) ? remote : []).forEach(user => {
+        (Array.isArray(remoteResult.value) ? remoteResult.value : []).forEach(user => {
           users.set(String(user.personal_id),{
             id:String(user.personal_id),name:user.name || "Nomsiz",
             district:user.district || "Ko'rsatilmagan",
@@ -1867,15 +1879,15 @@
             blocked:Boolean(user.isBlocked || isControlBlocked(user) || existing?.blocked)
           });
         });
-        return [...users.values()].sort((a,b) => a.id.localeCompare(b.id));
+        return {users:[...users.values()].sort((a,b) => a.id.localeCompare(b.id)),remoteAvailable:remoteResult.ok};
       }
       async function listControlUsersToConsole() {
-        const users = await listControlUsers();
+        const {users,remoteAvailable} = await listControlUsers();
         if (!users.length) {
-          addSentinelConsole("Ro'yxatdan o'tgan foydalanuvchi topilmadi.");
+          addSentinelConsole(`Ro'yxatdan o'tgan foydalanuvchi topilmadi${remoteAvailable ? "." : " · Supabase ulanmagan, mahalliy ro'yxat bo'sh."}`);
           return;
         }
-        addSentinelConsole(`Foydalanuvchilar (${users.length}):\n${users.map(user =>
+        addSentinelConsole(`Foydalanuvchilar (${users.length})${remoteAvailable ? "" : " · mahalliy ma'lumotlar"}:\n${users.map(user =>
           `ID ${user.id} · ${user.name} · ${user.district} · ${user.blocked ? "Blocked" : user.premium ? "Premium" : "Active"}`
         ).join("\n")}`);
       }
@@ -1885,7 +1897,7 @@
         if (!Number.isSafeInteger(currentDrop) || currentDrop < 0 || currentDrop > Number.MAX_SAFE_INTEGER - 100) {
           throw new Error(`ID ${personalId} uchun DROP balansi yaroqsiz.`);
         }
-        const remote = await sentinelRpc("admin_control_set_premium",{
+        const remoteResult = await attemptSentinelRpc("admin_control_set_premium",{
           p_personal_id:personalId,
           p_name:local?.fullName || local?.name || "",
           p_email:local?.provider === "gmail" ? local.identity || null : null,
@@ -1893,17 +1905,19 @@
           p_identity:local?.identity || "",
           p_district:local?.district || ""
         });
-        if (!remote && !local) throw new Error(`ID ${personalId} topilmadi.`);
+        if (!remoteResult.value && !local) throw new Error(`ID ${personalId} Supabase yoki localStorage'da topilmadi.`);
         const updatedLocal = saveAdminAccount(personalId,{
           isPremium:true,plan:"VIP",dropBalance:currentDrop + 100
         });
+        if (!remoteResult.ok && !updatedLocal) throw new Error(`ID ${personalId} uchun mahalliy hisob topilmadi; Supabase ham mavjud emas.`);
         refreshProfile();
-        addSentinelConsole(`ID ${personalId}: Premium (VIP) faollashtirildi; ${remote ? "Supabase bonus_coins" : "Supabase profili topilmadi"} ${remote ? "va" : "·"} ${updatedLocal ? "brauzer hisobiga " : ""}100 DROP qo'shildi.`);
+        const remoteLabel = !remoteResult.ok ? "Supabase ulanmagan" : remoteResult.value ? "Supabase" : "Supabase profili topilmadi";
+        addSentinelConsole(`ID ${personalId}: Premium (VIP) faollashtirildi · ${remoteLabel}${updatedLocal ? " · localStorage" : ""}; 100 DROP qo'shildi.`);
       }
       async function setUserBlocked(personalId, blocked) {
         if (personalId === OWNER_PERSONAL_ID) throw new Error("Asoschi akkauntini bloklash mumkin emas.");
         const local = getLocalAdminAccount(personalId);
-        const remote = await sentinelRpc("admin_control_set_blocked",{
+        const remoteResult = await attemptSentinelRpc("admin_control_set_blocked",{
           p_personal_id:personalId,p_is_blocked:blocked,
           p_name:local?.fullName || local?.name || "",
           p_email:local?.provider === "gmail" ? local.identity || null : null,
@@ -1911,16 +1925,16 @@
           p_identity:local?.identity || "",
           p_district:local?.district || ""
         });
-        if (remote !== true && !local) throw new Error(`ID ${personalId} topilmadi.`);
         if (local) saveAdminAccount(personalId,{isBlocked:blocked});
         saveAdminBlockedIds(personalId,blocked);
         updateAuthGate();
-        addSentinelConsole(`ID ${personalId} ${blocked ? "bloklandi" : "blokdan chiqarildi"}${remote === true ? " · Supabase" : ""}${local ? " · localStorage" : ""}.`);
+        const remoteLabel = !remoteResult.ok ? "Supabase ulanmagan" : remoteResult.value === true ? "Supabase" : "Supabase ID topilmadi";
+        addSentinelConsole(`ID ${personalId} ${blocked ? "bloklandi" : "blokdan chiqarildi"} · ${remoteLabel}${local ? " · localStorage" : " · mahalliy blok ro'yxati"}.`);
       }
       async function setModuleEnabled(moduleName, enabled) {
         const module = APP_MODULES[moduleName];
         if (!module) throw new Error(`Noma'lum modul: ${moduleName}.`);
-        await sentinelRpc("admin_setting_update",{
+        const remoteResult = await attemptSentinelRpc("admin_setting_update",{
           p_key:module.setting,p_value:enabled
         });
         moduleStates[moduleName] = enabled;
@@ -1929,7 +1943,7 @@
         let cacheMessage = "";
         try { localStorage.setItem(STORAGE.modules,JSON.stringify(moduleStates)); }
         catch (error) { cacheMessage = ` (brauzer keshi saqlanmadi: ${error instanceof Error ? error.message : "noma'lum xato"})`; }
-        addSentinelConsole(`${module.label} moduli ${enabled ? "yoqildi" : "to'xtatildi"} · Supabase va ilova holati yangilandi${cacheMessage}.`);
+        addSentinelConsole(`${module.label} moduli ${enabled ? "yoqildi" : "to'xtatildi"} · ${remoteResult.ok ? "Supabase" : "Supabase ulanmagan"} va ilova holati yangilandi${cacheMessage}.`);
       }
       async function runSentinelAudit() {
         const repair = runSentinelRepair() || {fixedIds:0,brokenMedia:0,duplicates:0};
@@ -1942,12 +1956,9 @@
         const enabledModules = Object.entries(APP_MODULES)
           .filter(([key]) => isModuleEnabled(key)).map(([,value]) => value.label);
         let databaseLine = "Supabase: javob olinmadi.";
-        try {
-          const audit = await sentinelRpc("admin_dashboard");
-          databaseLine = `Supabase profillari: ${audit.counts?.users ?? "noma'lum"}.`;
-        } catch (error) {
-          databaseLine = `Supabase tekshiruvi xatosi: ${error instanceof Error ? error.message : "noma'lum xato"}.`;
-        }
+        const auditResult = await attemptSentinelRpc("admin_dashboard");
+        if (auditResult.ok) databaseLine = `Supabase profillari: ${auditResult.value?.counts?.users ?? "noma'lum"}.`;
+        else databaseLine = "Supabase javob bermadi; mahalliy tekshiruv davom ettirildi.";
         let storageHealthy = true;
         try { localStorage.getItem(STORAGE.accounts); }
         catch { storageHealthy = false; }
@@ -1993,17 +2004,23 @@
         const submit = $('#sentinel-admin-login-form button[type="submit"]');
         submit.disabled = true;
         try {
-          ownerAdminSession = await sentinelRpc("admin_create_session",{
-            p_email:OWNER_EMAIL,p_pin:pinInput.value
-          },false);
-          sessionStorage.setItem("sv-admin-session",ownerAdminSession);
+          if (pinInput.value !== OWNER_ADMIN_PIN) throw new Error("Admin PIN noto'g'ri.");
+          startLocalAdminSession();
+          const localSession = ownerAdminSession;
           pinInput.value = "";
-          await sentinelRpc("admin_dashboard");
           setSentinelAdminState(true);
-          showStatus($("#sentinel-auth-status"),"Xavfsiz admin sessiyasi ulandi.", "success");
+          showStatus($("#sentinel-auth-status"),"Mahalliy admin sessiyasi ulandi; Supabase ulanishi tekshirilmoqda.","success");
+          void sentinelRpc("admin_create_session",{
+            p_email:OWNER_EMAIL,p_pin:OWNER_ADMIN_PIN
+          },false).then(remoteSession => {
+            if (ownerAdminSession !== localSession || typeof remoteSession !== "string" || !remoteSession) return;
+            ownerAdminSession = remoteSession;
+            try { sessionStorage.setItem("sv-admin-session",ownerAdminSession); } catch {}
+            showStatus($("#sentinel-auth-status"),"Hybrid admin sessiyasi ulandi; Supabase bilan ishlash yoqildi.","success");
+          }).catch(() => {});
         } catch (error) {
           ownerAdminSession = "";
-          sessionStorage.removeItem("sv-admin-session");
+          try { sessionStorage.removeItem("sv-admin-session"); } catch {}
           setSentinelAdminState(false);
           showStatus($("#sentinel-auth-status"),error instanceof Error ? error.message : "Admin sessiyasi ochilmadi.","error");
         } finally { submit.disabled = Boolean(ownerAdminSession); }
