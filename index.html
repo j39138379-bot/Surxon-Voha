@@ -541,18 +541,6 @@
                 <h3 style="margin-top:18px">🚫 Qora ro'yxat</h3>
                 <div id="blacklist-manager" class="stack"></div>
                 <div class="status" id="settings-status" role="status" hidden></div>
-                <article class="card sentinel-panel" id="owner-sentinel-panel" hidden>
-                  <h2>🛡️ SV Sentinel AI — Yashirin Kuzatuv Tizimi</h2>
-                  <p class="muted">Faqat asoschi uchun yopiq monitoring paneli. Tekshiruv brauzer xotirasidagi ma'lumotlar bilan cheklangan.</p>
-                  <div class="sentinel-grid">
-                    <div class="sentinel-metric"><span class="muted">Jonli foydalanuvchilar</span><strong id="sentinel-users">0</strong></div>
-                    <div class="sentinel-metric"><span class="muted">24 soatda ro'yxatdan o'tganlar</span><strong id="sentinel-new-users">0</strong></div>
-                    <div class="sentinel-metric"><span class="muted">Faol post / video</span><strong id="sentinel-content">0</strong></div>
-                    <div class="sentinel-metric"><span class="muted">Audit hisoboti</span><strong id="sentinel-audit">0</strong></div>
-                  </div>
-                  <button class="button gold" type="button" id="sentinel-repair" style="width:100%;margin-top:12px">🔍 Tizimni Tahlil Qilish &amp; Avto-Tuzatish</button>
-                  <div class="status" id="sentinel-repair-status" role="status" aria-live="polite" hidden></div>
-                </article>
               </article>
             </div>
           </section>
@@ -581,6 +569,20 @@
               <article class="card"><div class="profile-listings" id="profile-listings" aria-live="polite"></div></article>
             </div>
           </section>
+          <article class="card sentinel-panel" id="owner-sentinel-panel" hidden>
+            <h2>🛡️ SV Sentinel AI — Yashirin Kuzatuv Tizimi</h2>
+            <p class="muted">Faqat asoschi uchun yopiq monitoring paneli. Ko'rsatkichlar ushbu brauzer xotirasidagi ma'lumotlar bilan cheklangan.</p>
+            <div class="sentinel-grid">
+              <div class="sentinel-metric"><span class="muted">Jonli foydalanuvchilar</span><strong id="sentinel-users">0</strong></div>
+              <div class="sentinel-metric"><span class="muted">24 soatda ro'yxatdan o'tganlar</span><strong id="sentinel-new-users">0</strong></div>
+              <div class="sentinel-metric"><span class="muted">Faol post / video</span><strong id="sentinel-content">0</strong></div>
+              <div class="sentinel-metric"><span class="muted">Audit hisoboti</span><strong id="sentinel-audit">0</strong></div>
+              <div class="sentinel-metric"><span class="muted">Brauzer xotirasi</span><strong id="sentinel-storage-health">Tekshirilmoqda</strong></div>
+              <div class="sentinel-metric"><span class="muted">Tarmoq holati</span><strong id="sentinel-network-health">Tekshirilmoqda</strong></div>
+            </div>
+            <button class="button gold" type="button" id="sentinel-repair" style="width:100%;margin-top:12px">🔍 Tizimni Tahlil Qilish &amp; Avto-Tuzatish</button>
+            <div class="status" id="sentinel-repair-status" role="status" aria-live="polite" hidden></div>
+          </article>
         </div>
         <div class="status" id="profile-status" role="status" hidden></div>
       </section>
@@ -1634,6 +1636,15 @@
         $("#sentinel-new-users").textContent = String(newUsers);
         $("#sentinel-content").textContent = String(activeContent);
         $("#sentinel-audit").textContent = String(auditEntries);
+        let storageAvailable = false;
+        try {
+          localStorage.getItem(STORAGE.accounts);
+          storageAvailable = true;
+        } catch {
+          storageAvailable = false;
+        }
+        $("#sentinel-storage-health").textContent = storageAvailable ? "Mavjud" : "Mavjud emas";
+        $("#sentinel-network-health").textContent = navigator.onLine ? "Ulangan" : "Uzilgan";
       }
       function refreshProfile() {
         const user = currentUser();
